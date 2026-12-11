@@ -7,9 +7,9 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 
-from classes import CLASSES
 from predict import DATASET, NAMES, ROOT, make_runner, predict
-from preprocess import crop_resize
+from traffic.inference.classes import CLASSES
+from traffic.inference.preprocess import crop_resize
 
 WEB = Path(__file__).with_name("web")
 ASSETS = {
