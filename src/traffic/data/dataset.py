@@ -42,6 +42,16 @@ def load_test_labels(cache_dir=None):
     return np.load(Path(cache_dir or CACHE_DIR) / "gtsrb32.npz")["y_test"]
 
 
+def load_test_samples_for_display(indices, cache_dir=None):
+    """A few test images (uint8 HWC), labels and paths for qualitative side-by-side displays only.
+
+    Not for evaluation: nothing computed from these samples may be stored as a test result.
+    """
+    z = np.load(Path(cache_dir or CACHE_DIR) / "gtsrb32.npz")
+    return ([z["x_test"][i] for i in indices], [int(z["y_test"][i]) for i in indices],
+            [str(z["path_test"][i]) for i in indices], len(z["y_test"]))
+
+
 def normalizer(proto, device):
     mean = torch.tensor(proto["normalize"]["mean"], device=device).view(1, 3, 1, 1)
     std = torch.tensor(proto["normalize"]["std"], device=device).view(1, 3, 1, 1)

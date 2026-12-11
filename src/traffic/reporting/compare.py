@@ -262,7 +262,7 @@ def demo_section():
 
 def predict_example():
     img = "dataset/GTSRB/Train/12/00012_00002_00027.png"
-    out = subprocess.run([sys.executable, str(ROOT / "src" / "predict.py"), img, "--model", "all", "--topk", "2"],
+    out = subprocess.run([sys.executable, "-m", "traffic.serving.predict", img, "--model", "all", "--topk", "2"],
                          capture_output=True, text=True, cwd=ROOT)
     return f"python src/predict.py {img} --model all --topk 2\n" + out.stdout.strip()
 
