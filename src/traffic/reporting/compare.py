@@ -1,8 +1,8 @@
-"""Cross-model summary (spec 04).
+"""Cross-model summary.
 
-    python src/compare.py               # Step 2 (only if selection.json is missing) and Step 9: docs/comparison.md + 3 figures
-    python src/compare.py --reselect    # rewrite selection.json (validation data only)
-Never calls evaluate.py and never writes test_log.jsonl. Test numbers are read from existing test_*.json files for reporting only.
+    python -m traffic.reporting.compare             # writes selection.json if missing, then docs/comparison.md + 3 figures
+    python -m traffic.reporting.compare --reselect  # rewrite selection.json (validation data only)
+Never runs a test evaluation and never writes test_log.jsonl. Test numbers are read from existing test_*.json files for reporting only.
 """
 import argparse
 import datetime
@@ -20,7 +20,7 @@ import numpy as np  # noqa: E402
 from traffic.config import CKPT_DIR, ROOT  # noqa: E402
 from traffic.inference.classes import CLASSES  # noqa: E402
 from traffic.models import get_spec  # noqa: E402
-from traffic.training.experiments import report_info, report_models  # noqa: E402
+from traffic.training.experiments import load_matrix, report_info, report_models  # noqa: E402
 
 FIG = ROOT / "docs" / "figures"
 EXP = ROOT / "experiments"
@@ -86,7 +86,15 @@ def select(reselect):
 
 
 # ------------------------------------------------------------------ Step 9: tables, figures, comparison.md
-MODELS = report_models()
+
+
+def _trained(model):
+    """A model joins the cross-model summary once every experiment in its config has a result file."""
+    runs, _ = load_matrix(model)
+    return all((EXP / model / f"{exp_id}.json").exists() for exp_id in runs)
+
+
+MODELS = [m for m in report_models() if _trained(m)]
 INFO = {m: report_info(m) for m in MODELS}
 MODEL_NAMES = {m: get_spec(m).display_name for m in MODELS}
 CFG_IDS = {m: INFO[m]["config_ids"] for m in MODELS}
@@ -237,7 +245,7 @@ def fig_perclass(best):
 
 
 def demo_section():
-    """Separate section for the external photos; numbers are read from docs/demo_results.md (written by src/demo_compare.py)."""
+    """Separate section for the external photos; numbers are read from docs/demo_results.md (written by traffic.serving.demo_compare)."""
     path = ROOT / "docs" / "demo_results.md"
     if not path.exists():
         return ""
@@ -264,7 +272,7 @@ def predict_example():
     img = "dataset/GTSRB/Train/12/00012_00002_00027.png"
     out = subprocess.run([sys.executable, "-m", "traffic.serving.predict", img, "--model", "all", "--topk", "2"],
                          capture_output=True, text=True, cwd=ROOT)
-    return f"python src/predict.py {img} --model all --topk 2\n" + out.stdout.strip()
+    return f"python -m traffic.serving.predict {img} --model all --topk 2\n" + out.stdout.strip()
 
 
 def write_doc(rows, best, sel, onnx):
@@ -311,7 +319,7 @@ def write_doc(rows, best, sel, onnx):
     demo = demo_section()
     doc = f"""# 三个模型的对比
 
-三个模型都在同一份冻结的协议下训练：相同的划分、预处理、增强、损失、批大小、学习率调度和 epoch 数（见 `experiments/protocol.json`）。训练、验证、测试的样本数见 `docs/dataset.md`。本文的数字由 `src/compare.py` 从结果 JSON 生成，没有手填。
+三个模型都在同一份冻结的协议下训练：相同的划分、预处理、增强、损失、批大小、学习率调度和 epoch 数（见 `experiments/protocol.yaml`）。训练、验证、测试的样本数见 `docs/dataset.md`。本文的数字由 `python -m traffic.reporting.compare` 从结果 JSON 生成，没有手填。
 
 ## 1. 选哪个模型
 
@@ -371,7 +379,7 @@ def write_doc(rows, best, sel, onnx):
 {demo}## 8. 预测脚本
 
 ```bash
-python src/predict.py 图片路径... [--model simplecnn|resnet18|vgg11bn|all] [--backend torch|onnx] [--roi X1 Y1 X2 Y2] [--topk 3]
+python -m traffic.serving.predict 图片路径... [--model simplecnn|resnet18|vgg11bn|all] [--backend torch|onnx] [--roi X1 Y1 X2 Y2] [--topk 3]
 ```
 
 - 不写 `--model` 时用 `models/manifest.json` 里的默认模型（{MODEL_NAMES[sel['default_model']]}）。

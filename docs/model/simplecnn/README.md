@@ -1,6 +1,6 @@
 # SimpleCNN
 
-SimpleCNN 是本项目自行设计的基线卷积网络，不是预训练模型。代码在 `src/models.py`，训练在 `src/train.py`，实验结果在 `experiments/simplecnn/`。本文的数字由 `src/make_docs.py` 从结果 JSON 生成。
+SimpleCNN 是本项目自行设计的基线卷积网络，不是预训练模型。代码在 `src/traffic/models/simplecnn.py`，训练在 `src/traffic/training/train.py`，实验结果在 `experiments/simplecnn/`。本文的数字由 `python -m traffic.reporting.docs` 从结果 JSON 生成。
 
 ## 1. 网络结构（基线 S00）
 
@@ -45,7 +45,7 @@ SimpleCNN 是本项目自行设计的基线卷积网络，不是预训练模型�
 - 基线取 Adam、学习率 1e-3、ReLU，是这类小型卷积网络的常用起点，不是调出来的。其余实验每次只改一个因素。
 - **S03 同时改了两项**：优化器换成 SGD 的同时，学习率改为 0.05（动量 0.9，权重衰减 5e-4）。因为 Adam 和 SGD 的合适学习率范围不同，直接沿用 1e-3 对 SGD 不公平。所以 S03 的结果反映的是"SGD 配 0.05"这一组，不能单独归因于优化器。
 - 权重衰减随优化器给定：Adam 为 0，AdamW 为 1e-2，SGD 为 5e-4。所以 S04 与 S00 的区别是"AdamW 加权重衰减"这一组。
-- 批大小、增强、调度、精度对所有实验固定，取自冻结的 `experiments/protocol.json`。冻结时 `protocol.json` 和 `split.csv` 的 sha256 记录在 `experiments/simplecnn/frozen_hashes.txt`。
+- 批大小、增强、调度、精度对所有实验固定，取自冻结的 `experiments/protocol.yaml`。`experiments/protocol.yaml` 和 `split.csv` 的 sha256 记录在 `experiments/frozen_hashes.txt`。本项目最初的协议文件是 JSON，三个模型各有一份旧哈希文件（`experiments/<模型>/frozen_hashes.txt`），保留作历史记录。
 
 ## 3. 训练过程
 
@@ -66,7 +66,7 @@ SimpleCNN 是自行设计的，没有修改预训练结构。实验中只改了�
 
 ## 5. 实验结果
 
-### 验证集（表格由 `src/report.py` 生成，与 `results.md` 相同）
+### 验证集（表格由 `traffic.reporting.results` 生成，与 `results.md` 相同）
 
 | 实验ID | 种子 | 优化器 | 学习率 | 权重衰减 | 激活函数 | 宽度倍数 | 卷积块数 | 参数量 | 最佳epoch | 验证accuracy | 验证答对数 | 验证宏平均precision | 验证宏平均recall | 验证宏平均F1 | 训练耗时(s) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -139,12 +139,12 @@ SimpleCNN 是自行设计的，没有修改预训练结构。实验中只改了�
 
 ```bash
 source ~/envs/ai-traffic/bin/activate
-python src/prepare_data.py                      # 缓存、划分、草稿协议
-python src/train.py --model simplecnn --exp-id S00 --seed 0   # 单次实验
-python src/run_experiments.py --stage simplecnn               # S01 到 S10
-python src/run_experiments.py --stage simplecnn --only S11 F1 F2
-python src/evaluate.py --model simplecnn --exp-id S00         # 测试集，每个（实验，种子）至多一次
-python src/report.py --model simplecnn && python src/plot.py --model simplecnn
+python -m traffic.data.prepare                      # 缓存、划分、草稿协议
+python -m traffic.training.train --model simplecnn --exp-id S00 --seed 0   # 单次实验
+python -m traffic.training.run_experiments --model simplecnn   # S01 到 S10
+python -m traffic.training.run_experiments --model simplecnn --only S11 F1 F2
+python -m traffic.evaluation.evaluate --model simplecnn --exp-id S00         # 测试集，每个（实验，种子）至多一次
+python -m traffic.reporting.results --model simplecnn && python -m traffic.reporting.figures --model simplecnn
 ```
 
 ## 7. 局限

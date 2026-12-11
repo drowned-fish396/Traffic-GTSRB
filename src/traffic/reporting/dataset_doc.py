@@ -43,7 +43,7 @@ def render():
     aug = proto["augmentation"]
     return f"""# 数据集文档：GTSRB
 
-German Traffic Sign Recognition Benchmark，43 类德国交通标志，位置 `dataset/GTSRB/`（只读，未做任何修改）。本文的数字由 `src/make_docs.py` 从 `experiments/split.csv`、`Train.csv`、`Test.csv` 和缓存计算得到。
+German Traffic Sign Recognition Benchmark，43 类德国交通标志，位置 `dataset/GTSRB/`（只读，未做任何修改）。本文的数字由 `python -m traffic.reporting.docs` 从 `experiments/split.csv`、`Train.csv`、`Test.csv` 和缓存计算得到。
 
 ## 1. 规模与样本分配
 

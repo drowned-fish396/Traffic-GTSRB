@@ -64,7 +64,7 @@ uv pip install onnx onnxruntime -i https://mirrors.aliyun.com/pypi/simple/
 
 ```bash
 source ~/envs/ai-traffic/bin/activate
-python src/web_demo.py
+python -m traffic.serving.web_demo
 ```
 
 终端显示「演示已就绪」后，在浏览器打开 `http://127.0.0.1:8000`。选择一张以单个交通标志为主体的 JPG、PNG 或 WebP（最大 10 MB），也可以在页面上按 `Ctrl+V`（Mac 上按 `⌘+V`）粘贴图片。预览后点击「开始识别」。三行结果来自 SimpleCNN、ResNet-18 和 VGG11-BN 对同一张图的 CPU 推理。展开每行可见第 2、3 名，展开「模型信息」可见训练配置。

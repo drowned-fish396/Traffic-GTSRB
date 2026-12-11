@@ -1,6 +1,6 @@
 # 三个模型的对比
 
-三个模型都在同一份冻结的协议下训练：相同的划分、预处理、增强、损失、批大小、学习率调度和 epoch 数（见 `experiments/protocol.json`）。训练、验证、测试的样本数见 `docs/dataset.md`。本文的数字由 `src/compare.py` 从结果 JSON 生成，没有手填。
+三个模型都在同一份冻结的协议下训练：相同的划分、预处理、增强、损失、批大小、学习率调度和 epoch 数（见 `experiments/protocol.yaml`）。训练、验证、测试的样本数见 `docs/dataset.md`。本文的数字由 `python -m traffic.reporting.compare` 从结果 JSON 生成，没有手填。
 
 ## 1. 选哪个模型
 
@@ -104,7 +104,7 @@
 ## 8. 预测脚本
 
 ```bash
-python src/predict.py 图片路径... [--model simplecnn|resnet18|vgg11bn|all] [--backend torch|onnx] [--roi X1 Y1 X2 Y2] [--topk 3]
+python -m traffic.serving.predict 图片路径... [--model simplecnn|resnet18|vgg11bn|all] [--backend torch|onnx] [--roi X1 Y1 X2 Y2] [--topk 3]
 ```
 
 - 不写 `--model` 时用 `models/manifest.json` 里的默认模型（ResNet18）。
@@ -115,7 +115,7 @@ python src/predict.py 图片路径... [--model simplecnn|resnet18|vgg11bn|all] [
 示例（验证集里的一张图）：
 
 ```
-python src/predict.py dataset/GTSRB/Train/12/00012_00002_00027.png --model all --topk 2
+python -m traffic.serving.predict dataset/GTSRB/Train/12/00012_00002_00027.png --model all --topk 2
 dataset/GTSRB/Train/12/00012_00002_00027.png  (ROI: (11, 12, 115, 119))
   simplecnn #1 class 12 优先道路（Priority road）  100.0%
   simplecnn #2 class 38 靠右行驶（Keep right）  0.0%

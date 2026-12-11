@@ -30,7 +30,8 @@ uv venv ~/envs/ai-traffic --python 3.10
 source ~/envs/ai-traffic/bin/activate
 uv pip install torch==2.14.1 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cu130
 uv pip install -r requirements.txt
-python src/predict.py demo/14_41.png --model all
+uv pip install -e .   # 安装本项目的包 traffic（src/traffic）
+python -m traffic.serving.predict demo/14_41.png --model all
 ```
 
 PyTorch 的 CUDA 版本、国内镜像的装法见 [`docs/environment.md`](docs/environment.md)。之后每次打开新终端，下面的命令都要先 `source ~/envs/ai-traffic/bin/activate`。没有 `uv` 时可以用 `python3 -m venv` 加 `pip install`，参数相同。
@@ -43,7 +44,7 @@ PyTorch 的 CUDA 版本、国内镜像的装法见 [`docs/environment.md`](docs/
 
 ```bash
 source ~/envs/ai-traffic/bin/activate
-python src/web_demo.py
+python -m traffic.serving.web_demo
 ```
 
 看到"演示已就绪"后，在浏览器打开 <http://127.0.0.1:8000>。按 Ctrl+C 停止。
@@ -61,29 +62,51 @@ python src/web_demo.py
 
 | 路径 | 内容 |
 |---|---|
-| `src/` | 数据准备、模型、训练、评估、报告、预测和网页服务 |
-| `experiments/` | 冻结的协议和划分、全部训练和测试结果、选择记录 |
+| `src/traffic/` | Python 包，按职责分子包（见下表） |
+| `configs/` | 每个模型一个 YAML：实验矩阵和报告设置 |
+| `tests/` | pytest 测试 |
+| `experiments/` | 冻结的协议（`protocol.yaml`）和划分、哈希记录、全部训练和测试结果、选择记录 |
 | `models/` | 三个模型的权重（`.pt`）、ONNX 和元数据 |
-| `docs/` | 数据集文档、三个模型的文档、对比文档、图表、各阶段 spec |
+| `docs/` | 数据集文档、三个模型的文档、对比文档、图表 |
 | `demo/` | 外部照片，文件名为 `序号_类别.png`，标签在 `labels.csv`（人工目视判断） |
+
+`src/traffic/` 的子包：
+
+| 子包 | 内容 | 依赖 |
+|---|---|---|
+| `inference/` | 类别名、预处理、ONNX 推理 | 只用 numpy、pillow、onnxruntime，不导入 torch 和 pandas |
+| `data/` | 缓存数据加载、增强、数据准备 | torch、pandas |
+| `models/` | 模型注册表，每个网络一个文件 | torch |
+| `training/` | 协议、优化器注册表、训练、实验矩阵 | torch |
+| `evaluation/` | 测试集评估和测试集守卫 | torch |
+| `reporting/` | 结果表、图、`docs/` 里的文档 | pandas、matplotlib |
+| `serving/` | 预测命令行、网页、打包、ONNX 导出 | 视功能而定 |
 
 ## 复现
 
-数据缓存写到 `~/ai-traffic-cache`，需要 GPU 训练。先激活环境（`source ~/envs/ai-traffic/bin/activate`）。
+数据缓存默认写到 `~/ai-traffic-cache`，可用环境变量 `AI_TRAFFIC_CACHE` 或 `configs/paths.yaml` 里的 `cache_dir` 改位置。需要 GPU 训练。先激活环境（`source ~/envs/ai-traffic/bin/activate`）。
 
 ```bash
-python src/prepare_data.py                          # 缓存、划分、草稿协议
-python src/run_experiments.py --stage simplecnn     # 也可换成 resnet18、vgg11bn
-python src/evaluate.py --model resnet18 --exp-id R01_s0   # 每个（实验，种子）至多评估一次
-python src/report.py --model resnet18 && python src/plot.py --model resnet18
-python src/compare.py && python src/package_models.py && python src/export_onnx.py
+python -m traffic.data.prepare                                      # 缓存、划分、草稿协议
+python -m traffic.training.run_experiments --model simplecnn        # 也可换成 resnet18、vgg11bn
+python -m traffic.evaluation.evaluate --model resnet18 --exp-id R01_s0   # 每个（实验，种子）至多评估一次
+python -m traffic.reporting.results --model resnet18 && python -m traffic.reporting.figures --model resnet18
+python -m traffic.reporting.compare
+python -m traffic.serving.package_models && python -m traffic.serving.export_onnx
+python -m traffic.reporting.docs                                    # 重新生成 docs/ 下的文档
+python -m pytest                                                    # 测试
 ```
 
-各步的细节和决定见 [`docs/specs/`](docs/specs/) 与各模型的 `docs/model/<模型>/README.md`。
+细节见各模型的 `docs/model/<模型>/README.md`。
 
 ## 后续方向
 
-- **新增网络。** 现在每个模型是单独加的分支，没有通用注册表，新增网络需要在这些位置各加一项：`src/models.py`、`src/train.py`（配置分支）、`src/run_experiments.py`（实验矩阵）、`src/report.py`、`src/plot.py`、`src/make_docs.py`，以及写死了模型名的 `src/compare.py`、`src/package_models.py`、`src/export_onnx.py`、`src/predict.py`、`src/web_demo.py`、`src/demo_compare.py`。新增多个网络时，先把这些改成一个注册表更省事。
+- **新增网络。** 新网络需要三处，其余代码不用改：
+  1. `src/traffic/models/<名字>.py`：写网络，用 `register_model("<名字>", "<显示名>", params=[Param(...)])(工厂函数)` 注册，并在 `params` 里声明它的超参。`train` 的命令行选项由这些声明自动生成，未声明的参数会被拒绝。
+  2. `configs/<名字>.yaml`：写实验矩阵（参考现有三个文件）。多个种子的模型写 `seeds` 和 `experiments`，单种子的写 `defaults` 和 `experiments`。`report:` 一节给出报告里的顺序、颜色和图的设置。
+  3. `src/traffic/reporting/model_docs/<名字>.py`：用 `@model_doc("<名字>")` 注册模型文档的生成函数，结构说明写在这个文件里。
+
+  还依赖模型名的地方：`serving/web_demo.py` 里的页面显示名 `DISPLAY_NAMES`（没列出的模型显示它的注册名）。`reporting/figures.py` 里的单种子图（`plot_factors` 等）只适用于 SimpleCNN 的因素对比，新的单种子模型没有现成的图。这些我没有改，因为没有第四个网络可以验证。
 - **网页支持框选标志。** 现在网页不裁剪，背景多的图会影响结果。
 - **更多外部照片，并独立核对标签。** 现有标签是人工目视判断。
 
