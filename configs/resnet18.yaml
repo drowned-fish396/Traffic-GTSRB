@@ -1,4 +1,15 @@
 model: resnet18
+report:
+  order: 2
+  color: '#4c78a8'
+  structure: 首层 {stem}
+  hp_text: '{structure}，{optimizer}，学习率 {lr:g}，权重衰减 {wd:g}'
+  exclude_from_optimizer_plots:
+  - R00
+  title: ResNet18 (cifar stem)
+  ylim:
+  - 98.8
+  - 100.2
 seeds:
 - 0
 - 1

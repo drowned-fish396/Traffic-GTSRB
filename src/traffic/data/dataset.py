@@ -37,6 +37,11 @@ def load_test_unguarded(device, cache_dir=None):
     return _images(z["x_test"], device), _to_tensor(z["y_test"], device)
 
 
+def load_test_labels(cache_dir=None):
+    """Test labels only (numpy), for dataset statistics such as per-class counts. No images, so no evaluation."""
+    return np.load(Path(cache_dir or CACHE_DIR) / "gtsrb32.npz")["y_test"]
+
+
 def normalizer(proto, device):
     mean = torch.tensor(proto["normalize"]["mean"], device=device).view(1, 3, 1, 1)
     std = torch.tensor(proto["normalize"]["std"], device=device).view(1, 3, 1, 1)

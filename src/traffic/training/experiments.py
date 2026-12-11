@@ -73,3 +73,24 @@ def available_models(configs_dir=CONFIGS_DIR):
 def selection_required(model, configs_dir=CONFIGS_DIR):
     """Must the best configuration be selected (experiments/<model>/selection.json) before test evaluation?"""
     return bool(yaml.safe_load(config_path(model, configs_dir).read_text()).get("selection_required", True))
+
+
+def report_info(model, configs_dir=CONFIGS_DIR):
+    """Settings used only for reports: order, color, and which experiments repeat another with a new seed."""
+    raw = yaml.safe_load(config_path(model, configs_dir).read_text())
+    info = dict(raw.get("report", {}))
+    info.setdefault("order", 99)
+    info.setdefault("color", "#7f7f7f")
+    info.setdefault("seed_repeats", {})
+    info["multi_seed"] = "seeds" in raw
+    info["seeds"] = list(raw.get("seeds", []))
+    info["config_ids"] = [k for k in raw["experiments"] if k not in info["seed_repeats"]]
+    info["repeat_ids"] = {}
+    for rep, base in info["seed_repeats"].items():
+        info["repeat_ids"].setdefault(base, []).append(rep)
+    return info
+
+
+def report_models(configs_dir=CONFIGS_DIR):
+    """Models that have a config, in report order."""
+    return sorted(available_models(configs_dir), key=lambda m: (report_info(m, configs_dir)["order"], m))
