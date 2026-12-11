@@ -85,7 +85,7 @@ def select(reselect):
     return out
 
 
-# ------------------------------------------------------------------ Step 9: tables, figures, comparison.md
+# ------------------------------------------------------------------ tables, figures, comparison.md
 
 
 def _trained(model):
