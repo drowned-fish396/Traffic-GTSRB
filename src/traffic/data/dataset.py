@@ -7,7 +7,7 @@ import torch
 
 from traffic.config import CACHE_DIR, SPLIT_CSV
 
-SPLITS = ("train", "val", "test")
+SPLITS = ("train", "val")  # the test set is only reachable through traffic.evaluation.test_guard
 
 
 def _to_tensor(a, device):
@@ -19,18 +19,22 @@ def _images(a, device):
 
 
 def load_split(split, device, cache_dir=None):
-    """Return (x_uint8_NCHW, y) on `device` for one of 'train', 'val', 'test'."""
+    """Return (x_uint8_NCHW, y) on `device` for 'train' or 'val'."""
     if split not in SPLITS:
         raise ValueError(f"unknown split {split!r}, expected one of {SPLITS}")
     z = np.load(Path(cache_dir or CACHE_DIR) / "gtsrb32.npz")
-    if split == "test":
-        return _images(z["x_test"], device), _to_tensor(z["y_test"], device)
     split_df = pd.read_csv(SPLIT_CSV)
     assert (split_df.Path.to_numpy() == z["path_trainval"]).all(), "split.csv does not match the cache"
     keep = (split_df.split == "val").to_numpy()
     if split == "train":
         keep = ~keep
     return _images(z["x_trainval"][keep], device), _to_tensor(z["y_trainval"][keep], device)
+
+
+def load_test_unguarded(device, cache_dir=None):
+    """The test set. Call only from traffic.evaluation.test_guard (tests/test_test_guard.py enforces this)."""
+    z = np.load(Path(cache_dir or CACHE_DIR) / "gtsrb32.npz")
+    return _images(z["x_test"], device), _to_tensor(z["y_test"], device)
 
 
 def normalizer(proto, device):

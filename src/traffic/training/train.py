@@ -88,7 +88,7 @@ def main(argv=None):
     dev = torch.device(args.device)
     set_seed(args.seed)
     data = {}
-    for split in ("train", "val", "test"):
+    for split in ("train", "val"):
         data[f"x_{split}"], data[f"y_{split}"] = load_split(split, dev)
     if args.subset:
         data["x_train"], data["y_train"] = data["x_train"][:args.subset], data["y_train"][:args.subset]

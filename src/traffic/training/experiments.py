@@ -68,3 +68,8 @@ def build_cmd(model, exp_id, cfg, python=None):
 
 def available_models(configs_dir=CONFIGS_DIR):
     return [m for m in model_names() if config_path(m, configs_dir).exists()]
+
+
+def selection_required(model, configs_dir=CONFIGS_DIR):
+    """Must the best configuration be selected (experiments/<model>/selection.json) before test evaluation?"""
+    return bool(yaml.safe_load(config_path(model, configs_dir).read_text()).get("selection_required", True))

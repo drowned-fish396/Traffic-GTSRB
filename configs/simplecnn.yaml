@@ -1,3 +1,4 @@
+selection_required: false
 model: simplecnn
 defaults:
   optimizer: adam

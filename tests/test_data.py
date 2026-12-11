@@ -2,14 +2,15 @@ import pytest
 import torch
 
 from traffic.config import CACHE_DIR
-from traffic.data.dataset import load_split
+from traffic.data.dataset import load_split, load_test_unguarded
 
 pytestmark = pytest.mark.skipif(not (CACHE_DIR / "gtsrb32.npz").exists(), reason="data cache not built")
 
 
 def test_split_sizes():
-    sizes = {s: len(load_split(s, "cpu")[1]) for s in ("train", "val", "test")}
-    assert sizes == {"train": 31380, "val": 7829, "test": 12630}
+    sizes = {s: len(load_split(s, "cpu")[1]) for s in ("train", "val")}
+    assert sizes == {"train": 31380, "val": 7829}
+    assert len(load_test_unguarded("cpu")[1]) == 12630
 
 
 def test_tensor_layout():
