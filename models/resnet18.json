@@ -1,0 +1,247 @@
+{
+  "model": "resnet18",
+  "constructor_args": {
+    "stem": "cifar"
+  },
+  "experiment_id": "R01_s1",
+  "seed": 1,
+  "best_config": "R01",
+  "val_accuracy_recorded": 0.9989781581300293,
+  "val_accuracy_fp32_cpu": 0.9989781581300293,
+  "val_accuracy_mean_3_seeds": 0.9983395069612977,
+  "val_accuracy_std_3_seeds": 0.0005853334646769222,
+  "params": 11190891,
+  "input_size": 32,
+  "normalize": {
+    "mean": [
+      0.35588671,
+      0.31590702,
+      0.33257222
+    ],
+    "std": [
+      0.26970179,
+      0.25371903,
+      0.26253884
+    ],
+    "computed_on": "train split only, pixels scaled to [0,1]"
+  },
+  "classes": [
+    {
+      "id": 0,
+      "zh": "限速 20 km/h",
+      "en": "Speed limit 20 km/h"
+    },
+    {
+      "id": 1,
+      "zh": "限速 30 km/h",
+      "en": "Speed limit 30 km/h"
+    },
+    {
+      "id": 2,
+      "zh": "限速 50 km/h",
+      "en": "Speed limit 50 km/h"
+    },
+    {
+      "id": 3,
+      "zh": "限速 60 km/h",
+      "en": "Speed limit 60 km/h"
+    },
+    {
+      "id": 4,
+      "zh": "限速 70 km/h",
+      "en": "Speed limit 70 km/h"
+    },
+    {
+      "id": 5,
+      "zh": "限速 80 km/h",
+      "en": "Speed limit 80 km/h"
+    },
+    {
+      "id": 6,
+      "zh": "解除限速 80 km/h",
+      "en": "End of speed limit 80"
+    },
+    {
+      "id": 7,
+      "zh": "限速 100 km/h",
+      "en": "Speed limit 100 km/h"
+    },
+    {
+      "id": 8,
+      "zh": "限速 120 km/h",
+      "en": "Speed limit 120 km/h"
+    },
+    {
+      "id": 9,
+      "zh": "禁止超车",
+      "en": "No passing"
+    },
+    {
+      "id": 10,
+      "zh": "3.5 吨以上车辆禁止超车",
+      "en": "No passing for vehicles over 3.5 tons"
+    },
+    {
+      "id": 11,
+      "zh": "下一路口优先通行",
+      "en": "Right-of-way at next intersection"
+    },
+    {
+      "id": 12,
+      "zh": "优先道路",
+      "en": "Priority road"
+    },
+    {
+      "id": 13,
+      "zh": "让行",
+      "en": "Yield"
+    },
+    {
+      "id": 14,
+      "zh": "停车",
+      "en": "Stop"
+    },
+    {
+      "id": 15,
+      "zh": "禁止车辆通行",
+      "en": "No vehicles"
+    },
+    {
+      "id": 16,
+      "zh": "禁止 3.5 吨以上车辆通行",
+      "en": "Vehicles over 3.5 tons prohibited"
+    },
+    {
+      "id": 17,
+      "zh": "禁止驶入",
+      "en": "No entry"
+    },
+    {
+      "id": 18,
+      "zh": "注意危险",
+      "en": "General caution"
+    },
+    {
+      "id": 19,
+      "zh": "向左急弯",
+      "en": "Dangerous curve left"
+    },
+    {
+      "id": 20,
+      "zh": "向右急弯",
+      "en": "Dangerous curve right"
+    },
+    {
+      "id": 21,
+      "zh": "连续弯路",
+      "en": "Double curve"
+    },
+    {
+      "id": 22,
+      "zh": "路面颠簸",
+      "en": "Bumpy road"
+    },
+    {
+      "id": 23,
+      "zh": "路面湿滑",
+      "en": "Slippery road"
+    },
+    {
+      "id": 24,
+      "zh": "右侧变窄",
+      "en": "Road narrows on the right"
+    },
+    {
+      "id": 25,
+      "zh": "道路施工",
+      "en": "Road work"
+    },
+    {
+      "id": 26,
+      "zh": "交通信号灯",
+      "en": "Traffic signals"
+    },
+    {
+      "id": 27,
+      "zh": "行人",
+      "en": "Pedestrians"
+    },
+    {
+      "id": 28,
+      "zh": "注意儿童",
+      "en": "Children crossing"
+    },
+    {
+      "id": 29,
+      "zh": "注意自行车",
+      "en": "Bicycles crossing"
+    },
+    {
+      "id": 30,
+      "zh": "注意冰雪",
+      "en": "Beware of ice/snow"
+    },
+    {
+      "id": 31,
+      "zh": "注意野生动物",
+      "en": "Wild animals crossing"
+    },
+    {
+      "id": 32,
+      "zh": "解除所有限速和禁止超车",
+      "en": "End of all speed and passing limits"
+    },
+    {
+      "id": 33,
+      "zh": "前方右转",
+      "en": "Turn right ahead"
+    },
+    {
+      "id": 34,
+      "zh": "前方左转",
+      "en": "Turn left ahead"
+    },
+    {
+      "id": 35,
+      "zh": "只准直行",
+      "en": "Ahead only"
+    },
+    {
+      "id": 36,
+      "zh": "直行或右转",
+      "en": "Go straight or right"
+    },
+    {
+      "id": 37,
+      "zh": "直行或左转",
+      "en": "Go straight or left"
+    },
+    {
+      "id": 38,
+      "zh": "靠右行驶",
+      "en": "Keep right"
+    },
+    {
+      "id": 39,
+      "zh": "靠左行驶",
+      "en": "Keep left"
+    },
+    {
+      "id": 40,
+      "zh": "环岛行驶",
+      "en": "Roundabout mandatory"
+    },
+    {
+      "id": 41,
+      "zh": "解除禁止超车",
+      "en": "End of no passing"
+    },
+    {
+      "id": 42,
+      "zh": "解除 3.5 吨以上车辆禁止超车",
+      "en": "End of no passing by vehicles over 3.5 tons"
+    }
+  ],
+  "preprocessing": "crop to ROI if given (inclusive bottom-right corner), else whole image; direct resize to 32x32, PIL bilinear, no aspect ratio, no padding; scale to [0,1]; subtract mean, divide by std per channel (src/preprocess.py)",
+  "weights": "resnet18.pt (state_dict only)"
+}

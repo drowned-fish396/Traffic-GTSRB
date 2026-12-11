@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GTSRB 交通标志识别</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/demo.css">
+  <script src="/demo.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="container">
+      <h1>交通标志识别</h1>
+      <p>GTSRB · 43 类交通标志</p>
+    </div>
+  </header>
+
+  <main class="container workspace">
+    <section class="panel input-panel" aria-labelledby="input-heading">
+      <h2 id="input-heading">输入图片</h2>
+      <p id="image-guide">请提供一张以单个交通标志为主体的图片。</p>
+      <form id="image-form">
+        <div class="preview-frame">
+          <span id="preview-empty">图片预览</span>
+          <img id="preview" alt="待识别的交通标志图片" hidden>
+        </div>
+        <label class="file-label" for="image-input">选择图片</label>
+        <input id="image-input" type="file" accept=".jpg,.jpeg,.png,.webp" aria-describedby="image-guide file-guide">
+        <p id="file-guide" class="file-guide">Ctrl+V 或 ⌘+V 粘贴图片 · JPG、PNG 或 WebP，最大 10 MB</p>
+        <p id="upload-error" class="error" role="alert" hidden></p>
+        <button id="predict-button" type="submit" disabled>开始识别</button>
+      </form>
+    </section>
+
+    <section class="panel result-panel" aria-labelledby="result-heading">
+      <h2 id="result-heading">识别结果</h2>
+      <p id="prediction-status" class="prediction-status" role="status">等待识别</p>
+      <div id="result-table" hidden>
+        <table aria-labelledby="result-heading">
+          <thead>
+            <tr><th scope="col">模型</th><th scope="col">首选类别</th><th scope="col">单图置信度</th></tr>
+          </thead>
+          <tbody id="results"></tbody>
+        </table>
+        <p class="score-note">置信度条统一为 0–100%，表示各模型对其首选类别给出的分数。</p>
+      </div>
+      <details class="model-details">
+        <summary>模型信息</summary>
+        <div id="models">正在读取模型信息…</div>
+      </details>
+    </section>
+
+    <section class="panel class-catalog" aria-labelledby="class-catalog-heading">
+      <h2 id="class-catalog-heading">43 类交通标志速查</h2>
+      <p id="class-catalog-status" role="status">正在读取类别图鉴…</p>
+      <ul id="class-grid" class="class-grid" role="list" hidden></ul>
+    </section>
+  </main>
+
+  <template id="class-card">
+    <li class="class-card">
+      <img alt="" width="88" height="80" loading="lazy" decoding="async">
+      <span class="class-id"></span>
+      <strong></strong>
+      <span class="class-en" lang="en"></span>
+    </li>
+  </template>
+
+  <template id="result-row">
+    <tr>
+      <th class="model-name" scope="row"></th>
+      <td>
+        <strong class="class-name"></strong>
+        <span class="class-caption"></span>
+        <details class="candidates">
+          <summary>第 2、3 名</summary>
+          <ol start="2"></ol>
+        </details>
+      </td>
+      <td>
+        <strong class="score"></strong>
+        <div class="score-track" aria-hidden="true"><div class="score-fill"></div></div>
+      </td>
+    </tr>
+  </template>
+</body>
+</html>

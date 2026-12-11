@@ -1,0 +1,65 @@
+{
+  "frozen": true,
+  "input": {
+    "size": 32,
+    "crop": "Roi.X1/Y1/X2/Y2 with inclusive bottom-right corner: box=(X1, Y1, X2+1, Y2+1), clamped to the image",
+    "resize": "direct resize to 32x32, no aspect ratio kept, no padding, PIL BILINEAR"
+  },
+  "normalize": {
+    "mean": [
+      0.35588671,
+      0.31590702,
+      0.33257222
+    ],
+    "std": [
+      0.26970179,
+      0.25371903,
+      0.26253884
+    ],
+    "computed_on": "train split only, pixels scaled to [0,1]"
+  },
+  "split": {
+    "method": "group by (class, track); per class shuffle track ids, take max(1, round(0.2*n_tracks)) as val",
+    "val_fraction": 0.2,
+    "seed": 42,
+    "n_train": 31380,
+    "n_val": 7829,
+    "n_test": 12630
+  },
+  "augmentation": {
+    "train_only": true,
+    "translate_px": 3,
+    "rotate_deg": 10,
+    "brightness": [
+      0.8,
+      1.2
+    ],
+    "contrast": [
+      0.8,
+      1.2
+    ],
+    "flip": false,
+    "implementation": "single random affine (translate+rotate) via affine_grid/grid_sample with border padding; brightness and contrast on [0,1] pixels then clamp to [0,1], then normalize"
+  },
+  "loss": "cross_entropy, no class weights",
+  "batch_size": 128,
+  "lr_schedule": "cosine annealing to 0, no warmup",
+  "precision": "AMP, bf16 preferred (no GradScaler)",
+  "weight_decay": {
+    "adam": 0.0,
+    "adamw": 0.01,
+    "sgd": 0.0005,
+    "sgd_momentum": 0.9
+  },
+  "epochs": 20,
+  "model_selection": "save weights of the epoch with the highest val accuracy; ties go to the earliest",
+  "seeds": {
+    "tuning": 0,
+    "extra": [
+      1,
+      2
+    ]
+  },
+  "reproducibility": "all seeds fixed, cudnn.benchmark=False, deterministic algorithms not enforced",
+  "epochs_rule": "S00 trial with 30 epochs peaked at epoch 19, outside the last 5 epochs, so 20 epochs are used (spec 01, Step 5)"
+}

@@ -1,0 +1,154 @@
+{
+  "model": "vgg11bn",
+  "selected_config": "V04",
+  "rule": "highest sum of validation correct counts over seeds 0,1,2 (equivalent to highest mean validation accuracy); ties: fewer parameters, then smaller learning rate, then smaller config id; configs with a diverged seed are excluded",
+  "n_val": 7829,
+  "generated_at": "2026-12-07T11:48:09",
+  "test_evaluations_at_generation": 0,
+  "ranking": [
+    {
+      "config": "V04",
+      "optimizer": "sgd",
+      "lr": 0.05,
+      "params": 9368363,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "val_correct": [
+        7781,
+        7785,
+        7791
+      ],
+      "val_correct_sum": 23357,
+      "val_accuracy": [
+        0.9938689487801763,
+        0.9943798697151616,
+        0.9951462511176395
+      ],
+      "val_acc_mean": 0.9944650232043258,
+      "val_acc_std": 0.000642894744775464
+    },
+    {
+      "config": "V00",
+      "optimizer": "adam",
+      "lr": 0.001,
+      "params": 9368363,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "val_correct": [
+        7786,
+        7776,
+        7782
+      ],
+      "val_correct_sum": 23344,
+      "val_accuracy": [
+        0.9945075999489079,
+        0.9932302976114447,
+        0.9939966790139226
+      ],
+      "val_acc_mean": 0.9939115255247584,
+      "val_acc_std": 0.000642894744775464
+    },
+    {
+      "config": "V03",
+      "optimizer": "adamw",
+      "lr": 0.0003,
+      "params": 9368363,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "val_correct": [
+        7784,
+        7766,
+        7770
+      ],
+      "val_correct_sum": 23320,
+      "val_accuracy": [
+        0.9942521394814152,
+        0.9919529952739814,
+        0.9924639162089667
+      ],
+      "val_acc_mean": 0.9928896836547878,
+      "val_acc_std": 0.00120725906916655
+    },
+    {
+      "config": "V02",
+      "optimizer": "adamw",
+      "lr": 0.001,
+      "params": 9368363,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "val_correct": [
+        7763,
+        7768,
+        7781
+      ],
+      "val_correct_sum": 23312,
+      "val_accuracy": [
+        0.9915698045727424,
+        0.992208455741474,
+        0.9938689487801763
+      ],
+      "val_acc_mean": 0.9925490696981308,
+      "val_acc_std": 0.001186814822222216
+    },
+    {
+      "config": "V01",
+      "optimizer": "adam",
+      "lr": 0.0003,
+      "params": 9368363,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "val_correct": [
+        7749,
+        7777,
+        7770
+      ],
+      "val_correct_sum": 23296,
+      "val_accuracy": [
+        0.9897815813002938,
+        0.993358027845191,
+        0.9924639162089667
+      ],
+      "val_acc_mean": 0.9918678417848171,
+      "val_acc_std": 0.001861241792855149
+    },
+    {
+      "config": "V05",
+      "optimizer": "sgd",
+      "lr": 0.01,
+      "params": 9368363,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "val_correct": [
+        7762,
+        7762,
+        7752
+      ],
+      "val_correct_sum": 23276,
+      "val_accuracy": [
+        0.991442074338996,
+        0.991442074338996,
+        0.9901647720015327
+      ],
+      "val_acc_mean": 0.9910163068931749,
+      "val_acc_std": 0.0007374508483709512
+    }
+  ]
+}

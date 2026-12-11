@@ -1,0 +1,38 @@
+{
+  "default_model": "resnet18",
+  "models": {
+    "simplecnn": {
+      "files": [
+        "simplecnn.pt",
+        "simplecnn.onnx",
+        "simplecnn.json"
+      ],
+      "experiment_id": "S00",
+      "seed": 0,
+      "val_accuracy_mean_3_seeds": 0.9939115255247584,
+      "params": 629291
+    },
+    "resnet18": {
+      "files": [
+        "resnet18.pt",
+        "resnet18.onnx",
+        "resnet18.json"
+      ],
+      "experiment_id": "R01_s1",
+      "seed": 1,
+      "val_accuracy_mean_3_seeds": 0.9983395069612977,
+      "params": 11190891
+    },
+    "vgg11bn": {
+      "files": [
+        "vgg11bn.pt",
+        "vgg11bn.onnx",
+        "vgg11bn.json"
+      ],
+      "experiment_id": "V04_s2",
+      "seed": 2,
+      "val_accuracy_mean_3_seeds": 0.9944650232043258,
+      "params": 9368363
+    }
+  }
+}

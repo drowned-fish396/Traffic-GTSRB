@@ -1,0 +1,9 @@
+# torch and torchvision are installed separately, see docs/environment.md
+numpy==2.2.6
+pandas==2.3.3
+scikit-learn==1.7.2
+matplotlib==3.10.9
+pillow==12.3.0
+tqdm==4.70.1
+onnx==1.23.2
+onnxruntime==1.23.2

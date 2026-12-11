@@ -1,0 +1,58 @@
+{
+  "thresholds": {
+    "max_abs_logit_diff": 0.001,
+    "min_top1_agreement": 0.999,
+    "max_val_accuracy_gap_pp": 0.3
+  },
+  "models": {
+    "simplecnn": {
+      "onnx_file": "models/simplecnn.onnx",
+      "onnx_bytes": 2518081,
+      "opset": 17,
+      "n_val": 7829,
+      "max_abs_logit_diff": 3.814697265625e-05,
+      "top1_agreement": 1.0,
+      "val_accuracy_recorded": 0.9948907906501469,
+      "val_accuracy_torch_fp32_cpu": 0.9948907906501469,
+      "val_accuracy_onnxruntime": 0.9948907906501469,
+      "gap_torch_pp": 0.0,
+      "gap_onnx_pp": 0.0,
+      "passed": true,
+      "cpu_single_image_median_ms": 0.0930359965423122,
+      "timing": "20 warm-up runs, 200 timed runs, batch 1, onnxruntime CPU; machine-dependent, indicative only"
+    },
+    "resnet18": {
+      "onnx_file": "models/resnet18.onnx",
+      "onnx_bytes": 44753882,
+      "opset": 17,
+      "n_val": 7829,
+      "max_abs_logit_diff": 1.1444091796875e-05,
+      "top1_agreement": 1.0,
+      "val_accuracy_recorded": 0.9989781581300293,
+      "val_accuracy_torch_fp32_cpu": 0.9989781581300293,
+      "val_accuracy_onnxruntime": 0.9989781581300293,
+      "gap_torch_pp": 0.0,
+      "gap_onnx_pp": 0.0,
+      "passed": true,
+      "cpu_single_image_median_ms": 6.09698749758536,
+      "timing": "20 warm-up runs, 200 timed runs, batch 1, onnxruntime CPU; machine-dependent, indicative only"
+    },
+    "vgg11bn": {
+      "onnx_file": "models/vgg11bn.onnx",
+      "onnx_bytes": 37455459,
+      "opset": 17,
+      "n_val": 7829,
+      "max_abs_logit_diff": 1.52587890625e-05,
+      "top1_agreement": 1.0,
+      "val_accuracy_recorded": 0.9951462511176395,
+      "val_accuracy_torch_fp32_cpu": 0.9950185208838932,
+      "val_accuracy_onnxruntime": 0.9950185208838932,
+      "gap_torch_pp": 0.012773023374634818,
+      "gap_onnx_pp": 0.012773023374634818,
+      "passed": true,
+      "cpu_single_image_median_ms": 3.9224904976435937,
+      "timing": "20 warm-up runs, 200 timed runs, batch 1, onnxruntime CPU; machine-dependent, indicative only"
+    }
+  },
+  "all_passed": true
+}
