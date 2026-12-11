@@ -1,0 +1,34 @@
+model: resnet18
+seeds:
+- 0
+- 1
+- 2
+experiments:
+  R00:
+    stem: orig
+    optimizer: adam
+    lr: 0.001
+  R01:
+    stem: cifar
+    optimizer: adam
+    lr: 0.001
+  R02:
+    stem: cifar
+    optimizer: adam
+    lr: 0.0003
+  R03:
+    stem: cifar
+    optimizer: adamw
+    lr: 0.001
+  R04:
+    stem: cifar
+    optimizer: adamw
+    lr: 0.0003
+  R05:
+    stem: cifar
+    optimizer: sgd
+    lr: 0.05
+  R06:
+    stem: cifar
+    optimizer: sgd
+    lr: 0.01

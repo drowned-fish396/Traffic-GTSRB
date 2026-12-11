@@ -33,7 +33,7 @@ def main():
 
     proto = load_protocol(args.protocol)
     if not proto["frozen"]:
-        sys.exit("protocol.json is not frozen; test evaluation is not allowed yet")
+        sys.exit("protocol.yaml is not frozen; test evaluation is not allowed yet")
     exp_dir = args.exp_dir or ROOT / "experiments" / args.model
     train_json = json.loads((exp_dir / f"{args.exp_id}.json").read_text())
     seed = train_json["seed"]

@@ -1,0 +1,47 @@
+model: simplecnn
+defaults:
+  optimizer: adam
+  lr: 0.001
+  activation: relu
+  width_mult: 1.0
+  blocks: 3
+  seed: 0
+experiments:
+  S00: {}
+  S01:
+    lr: 0.01
+  S02:
+    lr: 0.0001
+  S03:
+    optimizer: sgd
+    lr: 0.05
+  S04:
+    optimizer: adamw
+  S05:
+    activation: leakyrelu
+  S06:
+    activation: gelu
+  S07:
+    width_mult: 0.5
+  S08:
+    width_mult: 2.0
+  S09:
+    blocks: 2
+  S10:
+    blocks: 4
+  S11: {}
+  F1:
+    seed: 1
+  F2:
+    seed: 2
+default_run:
+- S01
+- S02
+- S03
+- S04
+- S05
+- S06
+- S07
+- S08
+- S09
+- S10

@@ -1,4 +1,4 @@
-"""Build the 32x32 uint8 cache, the train/val split and a draft protocol.json.
+"""Build the 32x32 uint8 cache, the train/val split and a draft protocol.yaml.
 
 Run from the repo root:
     python src/prepare_data.py
@@ -13,11 +13,13 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import yaml
 from PIL import Image
 from tqdm import tqdm
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from classes import CLASSES, NUM_CLASSES  # noqa: E402
+from traffic.config import CACHE_DIR  # noqa: E402
 from preprocess import IMG_SIZE, crop_resize  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -111,8 +113,8 @@ def draw_samples(x, y, val_mask, out):
 
 
 def write_protocol(path, mean, std, n_train, n_val, n_test):
-    if path.exists() and json.loads(path.read_text()).get("frozen"):
-        print(f"protocol.json is frozen, left untouched: {path}")
+    if path.exists() and yaml.safe_load(path.read_text()).get("frozen"):
+        print(f"protocol.yaml is frozen, left untouched: {path}")
         return
     protocol = {
         "frozen": False,
@@ -145,14 +147,14 @@ def write_protocol(path, mean, std, n_train, n_val, n_test):
         "seeds": {"tuning": 0, "extra": [1, 2]},
         "reproducibility": "all seeds fixed, cudnn.benchmark=False, deterministic algorithms not enforced",
     }
-    path.write_text(json.dumps(protocol, indent=2, ensure_ascii=False) + "\n")
+    path.write_text(yaml.safe_dump(protocol, sort_keys=False, allow_unicode=True, width=1000))
     print(f"wrote draft {path}")
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data-root", type=Path, default=ROOT / "dataset" / "GTSRB")
-    ap.add_argument("--cache-dir", type=Path, default=Path.home() / "ai-traffic-cache")
+    ap.add_argument("--cache-dir", type=Path, default=CACHE_DIR)
     args = ap.parse_args()
 
     df_tv, x_tv = load_split(args.data_root, "Train.csv")
@@ -187,7 +189,7 @@ def main():
     mean = [round(float(v), 8) for v in pix.mean(axis=(0, 1, 2))]
     std = [round(float(v), 8) for v in pix.std(axis=(0, 1, 2))]
     print(f"train mean={mean} std={std}")
-    write_protocol(ROOT / "experiments" / "protocol.json", mean, std,
+    write_protocol(ROOT / "experiments" / "protocol.yaml", mean, std,
                    int((~val_mask).sum()), int(val_mask.sum()), len(y_te))
 
     draw_samples(x_tv, y_tv, val_mask, ROOT / "docs" / "figures" / "samples.png")

@@ -1,0 +1,24 @@
+model: vgg11bn
+seeds:
+- 0
+- 1
+- 2
+experiments:
+  V00:
+    optimizer: adam
+    lr: 0.001
+  V01:
+    optimizer: adam
+    lr: 0.0003
+  V02:
+    optimizer: adamw
+    lr: 0.001
+  V03:
+    optimizer: adamw
+    lr: 0.0003
+  V04:
+    optimizer: sgd
+    lr: 0.05
+  V05:
+    optimizer: sgd
+    lr: 0.01

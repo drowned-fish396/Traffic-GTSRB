@@ -18,7 +18,9 @@ from report import N_TEST, N_VAL, load, md_table, test_section  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 EXP = ROOT / "experiments" / "simplecnn"
-proto = json.loads((ROOT / "experiments" / "protocol.json").read_text())
+from traffic.training.protocol import load_protocol  # noqa: E402
+
+proto = load_protocol()
 J = lambda p: json.loads(Path(p).read_text())  # noqa: E731
 
 
