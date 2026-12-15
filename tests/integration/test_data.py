@@ -4,7 +4,7 @@ import torch
 from traffic.config import CACHE_DIR
 from traffic.data.dataset import load_split, load_test_unguarded
 
-pytestmark = pytest.mark.skipif(not (CACHE_DIR / "gtsrb32.npz").exists(), reason="data cache not built")
+pytestmark = [pytest.mark.data, pytest.mark.skipif(not (CACHE_DIR / "gtsrb32.npz").exists(), reason="data cache not built")]
 
 
 def test_split_sizes():

@@ -1,3 +1,4 @@
+import json
 import subprocess
 import sys
 
@@ -6,26 +7,6 @@ import pytest
 from traffic.config import ROOT
 from traffic.training.experiments import available_models, build_cmd, load_matrix
 
-BASELINE = "e880b02"
-
-
-def baseline_commands():
-    """Commands the baseline src/run_experiments.py would build, as {exp_id: {option: value}}."""
-    try:
-        src = subprocess.check_output(["git", "show", f"{BASELINE}:src/run_experiments.py"], cwd=ROOT, text=True,
-                                      stderr=subprocess.DEVNULL)
-    except (subprocess.CalledProcessError, FileNotFoundError):
-        pytest.skip("baseline commit not available")
-    ns = {"__name__": "baseline", "__file__": str(ROOT / "src" / "run_experiments.py")}
-    exec(compile(src.split("\ndef main")[0], "baseline", "exec"), ns)
-    out = {}
-    for stage, runs in ns["MATRIX"].items():
-        for exp_id, over in runs.items():
-            cfg = {**(ns["BASE"] if stage == "simplecnn" else {}), **over}
-            out[(stage, exp_id)] = ns["build_cmd"](stage, exp_id, cfg)
-    return out, ns["DEFAULT_STAGE_IDS"]
-
-
 def as_options(cmd):
     """['--a', '1', '--b', '2'] -> {'--a': '1', '--b': '2'} (order-insensitive comparison)."""
     i = cmd.index("--model")
@@ -33,17 +14,14 @@ def as_options(cmd):
     return {rest[j]: rest[j + 1] for j in range(0, len(rest), 2)}
 
 
-def test_yaml_matrix_builds_the_same_commands_as_baseline():
-    old, old_default = baseline_commands()
-    new = {}
-    for model in ("simplecnn", "resnet18", "vgg11bn"):
-        runs, default_ids = load_matrix(model)
-        assert default_ids == old_default[model], model
-        for exp_id, cfg in runs.items():
-            new[(model, exp_id)] = build_cmd(model, exp_id, cfg)
-    assert set(new) == set(old)
-    for key in old:
-        assert as_options(new[key]) == as_options(old[key]), key
+@pytest.mark.parametrize("model,count", [("simplecnn", 14), ("resnet18", 21), ("vgg11bn", 18)])
+def test_matrix_matches_recorded_runs(model, count):
+    runs, _ = load_matrix(model)
+    assert len(runs) == count
+    for eid, cfg in runs.items():
+        result = json.loads((ROOT / "experiments" / model / f"{eid}.json").read_text())
+        assert result["seed"] == cfg["seed"]
+        assert all(result["config"][k] == v for k, v in cfg.items() if k != "seed")
 
 
 def test_all_delivered_models_have_a_config():

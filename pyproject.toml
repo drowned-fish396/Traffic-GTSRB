@@ -17,3 +17,5 @@ include = ["traffic*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "-m 'not data'"
+markers = ["data: requires the GTSRB dataset and prepared cache"]

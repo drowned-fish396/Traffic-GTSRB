@@ -26,6 +26,7 @@ def test_model_readme_matches_committed(name):
     assert normalized(name, MODEL_DOCS.get(name).render()) == normalized(name, committed)
 
 
+@pytest.mark.data
 @pytest.mark.skipif(not (CACHE_DIR / "gtsrb32.npz").exists(), reason="data cache not built")
 def test_dataset_doc_matches_committed():
     assert dataset_doc.render() == (ROOT / "docs" / "dataset.md").read_text()
