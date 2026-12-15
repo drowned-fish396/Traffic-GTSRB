@@ -1,4 +1,5 @@
 """Load delivered models from models/ and run ONNX predictions (numpy and onnxruntime only)."""
+
 import json
 
 import numpy as np
@@ -23,6 +24,9 @@ def load_meta(name, models_dir=MODELS_DIR):
 
 
 def make_onnx_runner(name, models_dir=MODELS_DIR):
+    check = models_dir / "onnx_check.json"
+    if not check.exists() or not json.loads(check.read_text())["models"].get(name, {}).get("passed"):
+        raise ValueError(f"{name}: no valid ONNX check, run traffic export")
     import onnxruntime as ort
 
     meta = load_meta(name, models_dir)

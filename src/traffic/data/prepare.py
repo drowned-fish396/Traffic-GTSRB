@@ -1,10 +1,9 @@
 """Build the 32x32 uint8 cache, the train/val split and a draft protocol.yaml.
 
 Run from the repo root:
-    python -m traffic.data.prepare
+    traffic prepare
 """
 import argparse
-import json
 import os
 import re
 import textwrap
@@ -17,10 +16,9 @@ from PIL import Image
 from tqdm import tqdm
 
 from traffic.config import CACHE_DIR, ROOT
-from traffic.gtsrb import CLASSES, NUM_CLASSES
-from traffic.inference.preprocess import crop_resize
-from traffic.gtsrb import IMAGE_SIZE, IMAGE_CHANNELS
 from traffic.experiments.protocol import PROTOCOL, load_protocol
+from traffic.gtsrb import CLASSES, IMAGE_CHANNELS, IMAGE_SIZE, NUM_CLASSES
+from traffic.inference.preprocess import crop_resize
 
 FILE_RE = re.compile(r"^(\d{5})_(\d{5})_(\d{5})\.png$")
 SPLIT_SEED = 42
@@ -85,8 +83,8 @@ def check(y, track, val_mask, y_test, n_test_png):
     ratio = val_mask.mean()
     assert 0.15 <= ratio <= 0.22, ratio
     print(f"OK  trainval={n_trainval}  test={len(y_test)}")
-    print(f"OK  no (class, track) overlap; all 43 classes in train and val")
-    print(f"OK  all tracks have 30 frames except class 33 (689 images, one track with 29)")
+    print("OK  no (class, track) overlap; all 43 classes in train and val")
+    print("OK  all tracks have 30 frames except class 33 (689 images, one track with 29)")
     print(f"OK  val ratio = {ratio:.4f}  (train={int((~val_mask).sum())}, val={int(val_mask.sum())})")
 
 
@@ -150,11 +148,11 @@ def write_protocol(path, mean, std, n_train, n_val, n_test):
     print(f"wrote draft {path}")
 
 
-def main():
-    ap = argparse.ArgumentParser()
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="traffic prepare")
     ap.add_argument("--data-root", type=Path, default=ROOT / "dataset" / "GTSRB")
     ap.add_argument("--cache-dir", type=Path, default=CACHE_DIR)
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
 
     df_tv, x_tv = load_split(args.data_root, "Train.csv")
     df_te, x_te = load_split(args.data_root, "Test.csv")

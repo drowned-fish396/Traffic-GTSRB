@@ -71,7 +71,7 @@ def test_only_the_guard_module_loads_the_test_set():
     """No module outside traffic.evaluation.test_guard may call load_test_unguarded or read x_test/y_test."""
     allowed = {Path("src/traffic/evaluation/test_guard.py"), Path("src/traffic/data/dataset.py")}
     # demo_compare shows 20 test images next to the predictions; it computes and stores no test metric.
-    allowed_display = {Path("src/traffic/serving/demo_compare.py")}
+    allowed_display = {Path("src/traffic/demo/demo_compare.py")}
     # prepare writes the test images into the cache file (gtsrb32.npz); it evaluates nothing.
     allowed_display.add(Path("src/traffic/data/prepare.py"))
     pattern = re.compile(r"load_test_unguarded|\bx_test\b|\by_test\b")

@@ -1,9 +1,9 @@
 """Train one experiment and write experiments/<model>/<exp-id>.json.
 
 Model hyperparameters are command-line options generated from the model's declared parameters, e.g.
-    python -m traffic.training.train --model simplecnn --exp-id S00 --optimizer adam --lr 1e-3 \
+    traffic train --model simplecnn --exp-id S00 --optimizer adam --lr 1e-3 \
         --activation relu --width-mult 1.0 --blocks 3 --seed 0
-    python -m traffic.training.train --model resnet18 --exp-id R01_s0 --stem cifar
+    traffic train --model resnet18 --exp-id R01_s0 --stem cifar
 """
 
 import argparse

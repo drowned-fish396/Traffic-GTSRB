@@ -1,7 +1,8 @@
 """Serve the local GTSRB classroom demo with ONNX Runtime on CPU.
 
-    python -m traffic.serving.web_demo
+traffic web
 """
+
 import json
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -13,7 +14,8 @@ from PIL import Image, ImageOps
 from traffic.config import ROOT
 from traffic.gtsrb import CLASSES
 from traffic.inference.preprocess import crop_resize
-from traffic.inference.runtime import DATASET_DIR as DATASET, make_onnx_runner, model_names, predict
+from traffic.inference.runtime import DATASET_DIR as DATASET
+from traffic.inference.runtime import make_onnx_runner, model_names, predict
 
 WEB = Path(__file__).with_name("web")
 ASSETS = {
@@ -25,10 +27,7 @@ CLASS_CATALOG = [
     {"id": class_id, "zh": zh, "en": en, "image": f"/meta/{class_id}.png"}
     for class_id, (zh, en) in enumerate(CLASSES)
 ]
-META_IMAGES = {
-    item["image"]: DATASET / "Meta" / f"{item['id']}.png"
-    for item in CLASS_CATALOG
-}
+META_IMAGES = {item["image"]: DATASET / "Meta" / f"{item['id']}.png" for item in CLASS_CATALOG}
 # Names shown on the page. Models not listed here use their name from the delivered metadata.
 DISPLAY_NAMES = {"simplecnn": "SimpleCNN", "resnet18": "ResNet-18", "vgg11bn": "VGG11-BN"}
 OPTIMIZER_NAMES = {"adam": "Adam", "adamw": "AdamW", "sgd": "SGD"}
@@ -86,18 +85,22 @@ class DemoHandler(BaseHTTPRequestHandler):
             with Image.open(BytesIO(payload), formats=IMAGE_FORMATS) as image:
                 pixels = crop_resize(ImageOps.exif_transpose(image))
         except (OSError, ValueError, Image.DecompressionBombError):
-            self.respond_json(HTTPStatus.BAD_REQUEST, {"error": "无法读取这张图片。请上传有效的 JPG、PNG 或 WebP 文件。"})
+            self.respond_json(
+                HTTPStatus.BAD_REQUEST, {"error": "无法读取这张图片。请上传有效的 JPG、PNG 或 WebP 文件。"}
+            )
             return
 
         results = []
         for name, runner in self.runners.items():
-            results.append({
-                "name": DISPLAY_NAMES.get(name, name),
-                "predictions": [
-                    {"classId": class_id, "zh": zh, "en": en, "score": score}
-                    for class_id, zh, en, score in predict(runner, pixels, 3)
-                ],
-            })
+            results.append(
+                {
+                    "name": DISPLAY_NAMES.get(name, runner[0].get("display_name", name)),
+                    "predictions": [
+                        {"classId": class_id, "zh": zh, "en": en, "score": score}
+                        for class_id, zh, en, score in predict(runner, pixels, 3)
+                    ],
+                }
+            )
         self.respond_json(HTTPStatus.OK, results)
 
 
@@ -111,13 +114,15 @@ def main():
             record = ROOT / "experiments" / name / f"{experiment}.json"
             config = json.loads(record.read_text(encoding="utf-8"))["config"]
             optimizer = config["optimizer"]
-            DemoHandler.models.append({
-                "name": DISPLAY_NAMES.get(name, name),
-                "experiment": experiment,
-                "params": meta["params"],
-                "optimizer": OPTIMIZER_NAMES.get(optimizer, optimizer),
-                "learningRate": config["lr"],
-            })
+            DemoHandler.models.append(
+                {
+                    "name": DISPLAY_NAMES.get(name, meta.get("display_name", name)),
+                    "experiment": experiment,
+                    "params": meta["params"],
+                    "optimizer": OPTIMIZER_NAMES.get(optimizer, optimizer),
+                    "learningRate": config["lr"],
+                }
+            )
         print("演示已就绪，打开 http://127.0.0.1:8000", flush=True)
         try:
             server.serve_forever()

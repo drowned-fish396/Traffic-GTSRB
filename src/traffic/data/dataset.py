@@ -47,9 +47,8 @@ def load_test_samples_for_display(indices, cache_dir=None):
 
     Not for evaluation: nothing computed from these samples may be stored as a test result.
     """
-    z = np.load(Path(cache_dir or CACHE_DIR) / "gtsrb32.npz")
-    return ([z["x_test"][i] for i in indices], [int(z["y_test"][i]) for i in indices],
-            [str(z["path_test"][i]) for i in indices], len(z["y_test"]))
+    with np.load(Path(cache_dir or CACHE_DIR) / "gtsrb32.npz") as z:
+        return z['x_test'][indices], z['y_test'][indices].tolist(), z['path_test'][indices].tolist()
 
 
 def normalizer(proto, device):

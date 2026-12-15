@@ -105,7 +105,7 @@ form.addEventListener("submit", async (event) => {
   imageInput.disabled = true;
   table.hidden = true;
   button.textContent = "识别中…";
-  setStatus("正在运行三个模型…");
+  setStatus("正在运行模型…");
   try {
     const response = await fetch("/api/predict", { method: "POST", body: imageInput.files[0] });
     const data = await response.json();
