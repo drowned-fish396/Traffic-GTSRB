@@ -1,7 +1,8 @@
+from traffic.gtsrb import NUM_CLASSES, IMAGE_SIZE, IMAGE_CHANNELS
 import torch.nn as nn
 
 from traffic.models.activations import ACTIVATIONS
-from traffic.models.spec import Param, register_model
+from traffic.models.factory import Param, register_model
 
 BASE_CHANNELS = [32, 64, 128, 256]
 
@@ -9,12 +10,12 @@ BASE_CHANNELS = [32, 64, 128, 256]
 class SimpleCNN(nn.Module):
     """blocks x [Conv3x3 -> BN -> act -> MaxPool2] -> flatten -> FC(256) -> act -> Dropout -> FC(43)."""
 
-    def __init__(self, width_mult=1.0, blocks=3, activation="relu", num_classes=43, hidden=256, in_size=32):
+    def __init__(self, width_mult=1.0, blocks=3, activation="relu", num_classes=NUM_CLASSES, hidden=256, in_size=IMAGE_SIZE):
         super().__init__()
         assert 1 <= blocks <= len(BASE_CHANNELS) and activation in ACTIVATIONS
         make_act = ACTIVATIONS.get(activation)
         channels = [max(1, int(round(c * width_mult))) for c in BASE_CHANNELS[:blocks]]
-        layers, c_in = [], 3
+        layers, c_in = [], IMAGE_CHANNELS
         for c in channels:
             layers += [nn.Conv2d(c_in, c, 3, padding=1), nn.BatchNorm2d(c), make_act(), nn.MaxPool2d(2)]
             c_in = c

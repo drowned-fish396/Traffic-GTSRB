@@ -17,8 +17,10 @@ from PIL import Image
 from tqdm import tqdm
 
 from traffic.config import CACHE_DIR, ROOT
-from traffic.inference.classes import CLASSES, NUM_CLASSES
-from traffic.inference.preprocess import IMG_SIZE, crop_resize
+from traffic.gtsrb import CLASSES, NUM_CLASSES
+from traffic.inference.preprocess import crop_resize
+from traffic.gtsrb import IMAGE_SIZE, IMAGE_CHANNELS
+from traffic.experiments.protocol import PROTOCOL, load_protocol
 
 FILE_RE = re.compile(r"^(\d{5})_(\d{5})_(\d{5})\.png$")
 SPLIT_SEED = 42
@@ -35,7 +37,7 @@ def load_crop(data_root, path, w0, h0, x1, y1, x2, y2):
 def load_split(data_root, csv_name):
     df = pd.read_csv(data_root / csv_name)
     cols = [df[c].to_numpy() for c in ["Path", "Width", "Height", "Roi.X1", "Roi.Y1", "Roi.X2", "Roi.Y2"]]
-    imgs = np.empty((len(df), IMG_SIZE, IMG_SIZE, 3), dtype=np.uint8)
+    imgs = np.empty((len(df), IMAGE_SIZE, IMAGE_SIZE, IMAGE_CHANNELS), dtype=np.uint8)
     for i, args in enumerate(tqdm(zip(*cols), total=len(df), desc=csv_name)):
         imgs[i] = load_crop(data_root, *args)
     return df, imgs
@@ -116,7 +118,7 @@ def write_protocol(path, mean, std, n_train, n_val, n_test):
     protocol = {
         "frozen": False,
         "input": {
-            "size": IMG_SIZE,
+            "size": IMAGE_SIZE,
             "crop": "Roi.X1/Y1/X2/Y2 with inclusive bottom-right corner: box=(X1, Y1, X2+1, Y2+1), clamped to the image",
             "resize": "direct resize to 32x32, no aspect ratio kept, no padding, PIL BILINEAR",
         },
@@ -166,6 +168,17 @@ def main():
     val_mask = make_split(y_tv, track)
     check(y_tv, track, val_mask, y_te, n_test_png)
 
+    split = pd.DataFrame({
+        "Path": df_tv.Path, "ClassId": y_tv, "TrackId": track,
+        "split": np.where(val_mask, "val", "train"),
+    }).to_csv(index=False)
+    split_path = ROOT / "experiments" / "split.csv"
+    if PROTOCOL.exists() and load_protocol()["frozen"]:
+        if split_path.read_text() != split:
+            raise ValueError("refusing to change frozen split")
+    else:
+        split_path.parent.mkdir(exist_ok=True)
+        split_path.write_text(split)
     args.cache_dir.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(
         args.cache_dir / "gtsrb32.npz",
@@ -175,18 +188,11 @@ def main():
     )
     print(f"wrote {args.cache_dir / 'gtsrb32.npz'}")
 
-    (ROOT / "experiments").mkdir(exist_ok=True)
-    pd.DataFrame({
-        "Path": df_tv.Path, "ClassId": y_tv, "TrackId": track,
-        "split": np.where(val_mask, "val", "train"),
-    }).to_csv(ROOT / "experiments" / "split.csv", index=False)
-    print(f"wrote {ROOT / 'experiments' / 'split.csv'}")
-
     pix = x_tv[~val_mask].astype(np.float64) / 255.0
     mean = [round(float(v), 8) for v in pix.mean(axis=(0, 1, 2))]
     std = [round(float(v), 8) for v in pix.std(axis=(0, 1, 2))]
     print(f"train mean={mean} std={std}")
-    write_protocol(ROOT / "experiments" / "protocol.yaml", mean, std,
+    write_protocol(PROTOCOL, mean, std,
                    int((~val_mask).sum()), int(val_mask.sum()), len(y_te))
 
     draw_samples(x_tv, y_tv, val_mask, ROOT / "docs" / "figures" / "samples.png")

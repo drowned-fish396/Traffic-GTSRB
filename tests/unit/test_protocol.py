@@ -1,6 +1,6 @@
 import pytest
 
-from traffic.training.protocol import load_protocol, verify_frozen_hashes
+from traffic.experiments.protocol import load_protocol, verify_frozen_hashes
 
 
 def test_frozen_hashes_match():

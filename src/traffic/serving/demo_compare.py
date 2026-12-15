@@ -18,7 +18,7 @@ from PIL import Image  # noqa: E402
 
 from traffic.config import ROOT  # noqa: E402
 from traffic.data.dataset import load_test_samples_for_display  # noqa: E402
-from traffic.inference.classes import CLASSES  # noqa: E402
+from traffic.gtsrb import CLASSES  # noqa: E402
 from traffic.models import get_spec  # noqa: E402
 from traffic.serving import predict as P  # noqa: E402
 

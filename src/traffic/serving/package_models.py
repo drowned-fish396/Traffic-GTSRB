@@ -2,7 +2,7 @@
 and models/manifest.json, then check each model on the full validation set in fp32 on CPU.
 
     python -m traffic.serving.package_models
-Reads experiments/summary/selection.json. Never touches the test set.
+Reads experiments/selection.json. Never touches the test set.
 """
 import json
 
@@ -10,9 +10,9 @@ import torch
 
 from traffic.config import ROOT
 from traffic.data.dataset import load_split, normalizer
-from traffic.inference.classes import CLASSES
+from traffic.gtsrb import CLASSES, IMAGE_SIZE
 from traffic.models import build_model, count_params, get_spec
-from traffic.training.protocol import load_protocol
+from traffic.experiments.protocol import load_protocol
 
 MODELS = ROOT / "models"
 TOL_PP = 0.3  # allowed gap to the recorded validation accuracy, in percentage points (bf16 training vs fp32 here)
@@ -24,7 +24,7 @@ def ctor_args(model, train_json):
 
 
 def main():
-    sel = json.loads((ROOT / "experiments" / "summary" / "selection.json").read_text())
+    sel = json.loads((ROOT / "experiments" / "selection.json").read_text())
     proto = load_protocol()
     MODELS.mkdir(exist_ok=True)
     cpu = torch.device("cpu")
@@ -55,7 +55,7 @@ def main():
             "model": name, "constructor_args": args, "experiment_id": exp_id, "seed": tj["seed"],
             "best_config": info["best_config"], "val_accuracy_recorded": tj["val_metrics"]["accuracy"],
             "val_accuracy_fp32_cpu": acc, "val_accuracy_mean_3_seeds": info["val_acc_mean"], "val_accuracy_std_3_seeds": info["val_acc_std"],
-            "params": count_params(model), "input_size": 32,
+            "params": count_params(model), "input_size": IMAGE_SIZE,
             "normalize": proto["normalize"],
             "classes": [{"id": i, "zh": zh, "en": en} for i, (zh, en) in enumerate(CLASSES)],
             "preprocessing": "crop to ROI if given (inclusive bottom-right corner), else whole image; direct resize to 32x32, PIL bilinear, no aspect ratio, no padding; scale to [0,1]; subtract mean, divide by std per channel (src/preprocess.py)",

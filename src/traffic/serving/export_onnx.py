@@ -1,7 +1,7 @@
 """Export the delivered models to ONNX and check them against PyTorch on the full validation set.
 
     python -m traffic.serving.export_onnx
-Writes models/<name>.onnx and experiments/summary/onnx_check.json. Uses the validation set only.
+Writes models/<name>.onnx and models/onnx_check.json. Uses the validation set only.
 """
 import json
 import statistics as st
@@ -15,10 +15,11 @@ import onnxruntime as ort
 import torch
 
 from traffic.config import ROOT
+from traffic.gtsrb import IMAGE_SIZE, IMAGE_CHANNELS
 from traffic.data.dataset import load_split, normalizer
 from traffic.inference.runtime import model_names
 from traffic.models import build_model
-from traffic.training.protocol import load_protocol
+from traffic.experiments.protocol import load_protocol
 
 MODELS = ROOT / "models"
 OPSET = 17
@@ -43,7 +44,7 @@ def main():
         model.load_state_dict(torch.load(MODELS / f"{name}.pt", map_location="cpu"))
         model.eval()
         path = MODELS / f"{name}.onnx"
-        torch.onnx.export(model, torch.zeros(1, 3, 32, 32), str(path), input_names=["input"], output_names=["logits"],
+        torch.onnx.export(model, torch.zeros(1, IMAGE_CHANNELS, IMAGE_SIZE, IMAGE_SIZE), str(path), input_names=["input"], output_names=["logits"],
                           dynamic_axes={"input": {0: "batch"}, "logits": {0: "batch"}}, opset_version=OPSET, dynamo=False)
         onnx.checker.check_model(onnx.load(str(path)))
         sess = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
@@ -79,10 +80,10 @@ def main():
               f"val torch {acc_t:.4f} onnx {acc_o:.4f} (recorded {rec:.4f})  median {1000 * st.median(times):.2f} ms  {'PASS' if ok else 'FAIL'}")
     out = {"thresholds": {"max_abs_logit_diff": MAX_LOGIT_DIFF, "min_top1_agreement": MIN_TOP1_AGREE, "max_val_accuracy_gap_pp": MAX_ACC_GAP_PP},
            "models": result, "all_passed": not failed}
-    (ROOT / "experiments" / "summary" / "onnx_check.json").write_text(json.dumps(out, indent=2) + "\n")
+    (ROOT / "models" / "onnx_check.json").write_text(json.dumps(out, indent=2) + "\n")
     if failed:
         sys.exit(f"ONNX check FAILED for {failed}; thresholds are not relaxed")
-    print("all models passed; wrote experiments/summary/onnx_check.json")
+    print("all models passed; wrote models/onnx_check.json")
 
 
 if __name__ == "__main__":

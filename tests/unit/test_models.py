@@ -6,7 +6,7 @@ import torch.nn as nn
 
 from traffic.config import ROOT
 from traffic.models import build_model, count_params, get_spec, model_names, register_model
-from traffic.models.spec import MODELS, Param
+from traffic.models.factory import MODELS, Param
 
 DELIVERED = ("simplecnn", "resnet18", "vgg11bn")
 

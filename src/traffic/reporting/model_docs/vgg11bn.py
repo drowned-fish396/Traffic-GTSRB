@@ -8,12 +8,12 @@ import numpy as np  # noqa: F401
 import pandas as pd  # noqa: F401
 
 from traffic.config import CACHE_DIR, ROOT  # noqa: E402,F401
-from traffic.inference.classes import CLASSES  # noqa: E402,F401
+from traffic.gtsrb import CLASSES  # noqa: E402,F401
 from traffic.models import build_model, count_params  # noqa: E402,F401
 from traffic.reporting.doc_registry import model_doc  # noqa: E402,F401
 from traffic.reporting.results import N_TEST, N_VAL, load, md_table, test_section  # noqa: E402,F401
 from traffic.reporting.util import J  # noqa: E402,F401
-from traffic.training.protocol import load_protocol  # noqa: E402,F401
+from traffic.experiments.protocol import load_protocol  # noqa: E402,F401
 
 proto = load_protocol()
 
@@ -89,7 +89,7 @@ def render():
     others_t = "、".join(f"{c}（{ms(t(c, 'accuracy'))}）" for c in trank)
     return f"""# VGG11-BN
 
-从头训练的 VGG11-BN 卷积部分加自定义分类头，不使用预训练权重，作为"只有卷积堆叠、没有残差连接"的对照。代码在 `src/traffic/models/vgg11bn.py`，结果在 `experiments/vgg11bn/`，训练协议与另外两个模型完全相同（来自冻结的 `experiments/protocol.yaml`）。本文的数字由 `python -m traffic.reporting.docs` 从结果 JSON 生成。
+从头训练的 VGG11-BN 卷积部分加自定义分类头，不使用预训练权重，作为"只有卷积堆叠、没有残差连接"的对照。代码在 `src/traffic/models/vgg11bn.py`，结果在 `experiments/vgg11bn/`，训练协议与另外两个模型完全相同（来自冻结的 `configs/protocol.yaml`）。本文的数字由 `python -m traffic.reporting.docs` 从结果 JSON 生成。
 
 ## 1. 网络结构
 
@@ -123,7 +123,7 @@ def render():
 **设置依据：**
 - 基线取 Adam、1e-3，与另外两个模型的基线一致。Adam、AdamW 的学习率取 1e-3 和 3e-4，SGD 取 0.05 和 0.01，是这类网络常见的取值范围，不是调出来的。
 - V02 到 V05 同时改变了权重衰减（AdamW 1e-2，SGD 5e-4），因为权重衰减属于优化器设置的一部分，所以它们的结果反映的是"优化器加对应权重衰减"这一组。
-- 批大小、增强、调度、精度对所有实验固定，取自冻结协议。`experiments/protocol.yaml` 和 `split.csv` 的 sha256 记录在 `experiments/frozen_hashes.txt`。本项目最初的协议文件是 JSON，三个模型各有一份旧哈希文件（`experiments/<模型>/frozen_hashes.txt`），保留作历史记录。
+- 批大小、增强、调度、精度对所有实验固定，取自冻结协议。`configs/protocol.yaml` 和 `split.csv` 的 sha256 记录在 `experiments/frozen_hashes.txt`。本项目最初的协议文件是 JSON，三个模型各有一份旧哈希文件（`experiments/<模型>/frozen_hashes.txt`），保留作历史记录。
 - 每个配置跑 3 个种子（0、1、2），共 {len(runs)} 次训练。**最佳配置 {best}** 在任何测试集评估之前，按 3 个种子的验证 accuracy 均值选定，记录在 `experiments/vgg11bn/selection.json`（生成于 {sel["generated_at"]}）。
 
 ## 4. 训练过程

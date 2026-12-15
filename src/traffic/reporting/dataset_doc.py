@@ -9,12 +9,12 @@ import pandas as pd  # noqa: F401
 
 from traffic.config import CACHE_DIR, ROOT  # noqa: E402,F401
 from traffic.data.dataset import load_test_labels  # noqa: E402
-from traffic.inference.classes import CLASSES  # noqa: E402,F401
+from traffic.gtsrb import CLASSES  # noqa: E402,F401
 from traffic.models import build_model, count_params  # noqa: E402,F401
 from traffic.reporting.doc_registry import model_doc  # noqa: E402,F401
 from traffic.reporting.results import N_TEST, N_VAL, load, md_table, test_section  # noqa: E402,F401
 from traffic.reporting.util import J  # noqa: E402,F401
-from traffic.training.protocol import load_protocol  # noqa: E402,F401
+from traffic.experiments.protocol import load_protocol  # noqa: E402,F401
 
 proto = load_protocol()
 

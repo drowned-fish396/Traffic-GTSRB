@@ -1,12 +1,13 @@
-"""Frozen training protocol (experiments/protocol.yaml) and its sha256 check."""
+"""Frozen training protocol (configs/protocol.yaml) and its sha256 check."""
 import hashlib
 from pathlib import Path
 
 import yaml
 
-from traffic.config import EXPERIMENTS_DIR, SPLIT_CSV
+from traffic.config import EXPERIMENTS_DIR, ROOT, SPLIT_CSV
+from traffic.gtsrb import IMAGE_SIZE
 
-PROTOCOL = EXPERIMENTS_DIR / "protocol.yaml"
+PROTOCOL = ROOT / "configs" / "protocol.yaml"
 FROZEN_HASHES = EXPERIMENTS_DIR / "frozen_hashes.txt"
 REQUIRED = ("frozen", "input", "normalize", "split", "augmentation", "loss", "batch_size", "lr_schedule",
             "precision", "weight_decay", "epochs", "model_selection", "seeds", "reproducibility")
@@ -17,6 +18,8 @@ def load_protocol(path=PROTOCOL):
     missing = [k for k in REQUIRED if k not in proto]
     if missing:
         raise ValueError(f"{path}: missing fields {missing}")
+    if proto["input"]["size"] != IMAGE_SIZE:
+        raise ValueError("unsupported GTSRB image size")
     return proto
 
 
@@ -25,7 +28,7 @@ def sha256(path):
 
 
 def frozen_files():
-    return {PROTOCOL.name: PROTOCOL, SPLIT_CSV.name: SPLIT_CSV}
+    return {p.relative_to(ROOT).as_posix(): p for p in (PROTOCOL, SPLIT_CSV)}
 
 
 def write_frozen_hashes(path=FROZEN_HASHES):
@@ -37,3 +40,10 @@ def verify_frozen_hashes(path=FROZEN_HASHES):
     recorded = dict(reversed(line.split(None, 1)) for line in Path(path).read_text().splitlines() if line.strip())
     recorded = {name.strip(): digest for name, digest in recorded.items()}
     return [name for name, p in frozen_files().items() if recorded.get(name) != sha256(p)]
+
+
+def frozen_protocol():
+    proto = load_protocol()
+    if proto["frozen"] is not True or verify_frozen_hashes():
+        raise ValueError("Protocol or split is not frozen or does not match frozen_hashes.txt")
+    return proto

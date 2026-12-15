@@ -5,3 +5,5 @@ models/*.pt
 models/*.onnx
 *.egg-info/
 .pytest_cache/
+configs/paths.yaml
+.ruff_cache/

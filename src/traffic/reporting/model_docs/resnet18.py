@@ -8,12 +8,12 @@ import numpy as np  # noqa: F401
 import pandas as pd  # noqa: F401
 
 from traffic.config import CACHE_DIR, ROOT  # noqa: E402,F401
-from traffic.inference.classes import CLASSES  # noqa: E402,F401
+from traffic.gtsrb import CLASSES  # noqa: E402,F401
 from traffic.models import build_model, count_params  # noqa: E402,F401
 from traffic.reporting.doc_registry import model_doc  # noqa: E402,F401
 from traffic.reporting.results import N_TEST, N_VAL, load, md_table, test_section  # noqa: E402,F401
 from traffic.reporting.util import J  # noqa: E402,F401
-from traffic.training.protocol import load_protocol  # noqa: E402,F401
+from traffic.experiments.protocol import load_protocol  # noqa: E402,F401
 
 proto = load_protocol()
 
@@ -87,7 +87,7 @@ def render():
     hptab = "\n".join(f"| {a} | {b} | {c} | {d} |" for a, b, c, d in hp)
     return f"""# ResNet18
 
-从头训练的 ResNet18（`torchvision.models.resnet18(weights=None, num_classes=43)`），不使用 ImageNet 预训练权重。代码在 `src/traffic/models/resnet18.py`，结果在 `experiments/resnet18/`，训练协议与 SimpleCNN 完全相同（来自冻结的 `experiments/protocol.yaml`）。本文的数字由 `python -m traffic.reporting.docs` 从结果 JSON 生成。
+从头训练的 ResNet18（`torchvision.models.resnet18(weights=None, num_classes=43)`），不使用 ImageNet 预训练权重。代码在 `src/traffic/models/resnet18.py`，结果在 `experiments/resnet18/`，训练协议与 SimpleCNN 完全相同（来自冻结的 `configs/protocol.yaml`）。本文的数字由 `python -m traffic.reporting.docs` 从结果 JSON 生成。
 
 ## 1. 网络结构
 
@@ -133,7 +133,7 @@ def render():
 - 基线取 Adam、1e-3，与 SimpleCNN 的基线一致，方便比较。Adam 和 AdamW 的学习率取 1e-3 和 3e-4，SGD 取 0.05 和 0.01，是这类网络常见的取值范围，不是调出来的。
 - R00 与 R01 只差首层。
 - R03 到 R06 同时改变了权重衰减（AdamW 1e-2，SGD 5e-4），因为权重衰减属于优化器设置的一部分，所以它们的结果反映的是"优化器加对应权重衰减"这一组。
-- 批大小、增强、调度、精度对所有实验固定，取自冻结协议。`experiments/protocol.yaml` 和 `split.csv` 的 sha256 记录在 `experiments/frozen_hashes.txt`。本项目最初的协议文件是 JSON，三个模型各有一份旧哈希文件（`experiments/<模型>/frozen_hashes.txt`），保留作历史记录。
+- 批大小、增强、调度、精度对所有实验固定，取自冻结协议。`configs/protocol.yaml` 和 `split.csv` 的 sha256 记录在 `experiments/frozen_hashes.txt`。本项目最初的协议文件是 JSON，三个模型各有一份旧哈希文件（`experiments/<模型>/frozen_hashes.txt`），保留作历史记录。
 - 每个配置跑 3 个种子（0、1、2），共 {len(runs)} 次训练。**最佳配置 {best}** 在任何测试集评估之前，按 3 个种子的验证 accuracy 均值选定，记录在 `experiments/resnet18/selection.json`（生成于 {sel["generated_at"]}）。
 
 ## 4. 训练过程

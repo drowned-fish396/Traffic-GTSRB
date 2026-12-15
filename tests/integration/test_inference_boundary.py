@@ -3,7 +3,7 @@ import subprocess
 import sys
 
 FORBIDDEN = ("torch", "pandas", "sklearn")
-MODULES = ("traffic.inference.classes", "traffic.inference.preprocess", "traffic.inference.runtime")
+MODULES = ("traffic.gtsrb", "traffic.inference.preprocess", "traffic.inference.runtime")
 
 
 def test_inference_does_not_import_training_libraries():

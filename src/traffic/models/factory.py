@@ -7,7 +7,6 @@ Adding a network is one new file in traffic/models/; nothing else needs to chang
 """
 from dataclasses import dataclass, field
 
-import torch.nn as nn
 
 from traffic.registry import Registry
 
@@ -38,6 +37,9 @@ class ModelSpec:
         if unknown:
             raise ValueError(f"{self.name}: unknown hyperparameters {unknown}, declared: {sorted(known)}")
         for key, value in cfg.items():
+            expected = known[key].type
+            if type(value) is not expected and not (expected is float and type(value) is int):
+                raise ValueError(f"{self.name}: {key} must be {expected.__name__}")
             choices = known[key].choices
             if choices and value not in choices:
                 raise ValueError(f"{self.name}: {key}={value!r} not in {list(choices)}")

@@ -1,5 +1,8 @@
 """GTSRB class names (official ids 0-42): (Chinese name, English name)."""
 
+IMAGE_SIZE = 32
+IMAGE_CHANNELS = 3
+
 CLASSES = [
     ("限速 20 km/h", "Speed limit 20 km/h"),
     ("限速 30 km/h", "Speed limit 30 km/h"),

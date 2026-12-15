@@ -14,10 +14,10 @@ from sklearn.metrics import confusion_matrix, precision_recall_fscore_support
 from traffic.config import EXPERIMENTS_DIR
 from traffic.data.dataset import normalizer
 from traffic.evaluation.test_guard import TEST_LOG, TestSetGuard, TestSetRefused
-from traffic.inference.classes import NUM_CLASSES
+from traffic.gtsrb import NUM_CLASSES
 from traffic.models import build_model, get_spec, model_names
 from traffic.training.metrics import compute_metrics, evaluate_split
-from traffic.training.protocol import PROTOCOL, load_protocol
+from traffic.experiments.protocol import PROTOCOL, load_protocol
 
 
 def main(argv=None):

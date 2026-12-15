@@ -23,7 +23,7 @@ from traffic.data.dataset import load_split, normalizer
 from traffic.models import build_model, count_params, get_spec, model_names
 from traffic.training.metrics import compute_metrics, evaluate_split
 from traffic.training.optimizers import OPTIMIZERS, make_optimizer
-from traffic.training.protocol import load_protocol
+from traffic.experiments.protocol import load_protocol
 
 CORE_OPTIONS = {"model", "exp_id", "optimizer", "lr", "seed", "epochs", "device", "subset", "out_dir", "ckpt_dir"}
 

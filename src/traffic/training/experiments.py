@@ -13,7 +13,7 @@ from traffic.config import ROOT
 from traffic.models import get_spec, model_names
 from traffic.training.optimizers import OPTIMIZERS
 
-CONFIGS_DIR = ROOT / "configs"
+CONFIGS_DIR = ROOT / "configs" / "models"
 TRAIN_MODULE = "traffic.training.train"
 
 

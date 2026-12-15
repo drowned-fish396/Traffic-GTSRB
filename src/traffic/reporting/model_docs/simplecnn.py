@@ -8,12 +8,12 @@ import numpy as np  # noqa: F401
 import pandas as pd  # noqa: F401
 
 from traffic.config import CACHE_DIR, ROOT  # noqa: E402,F401
-from traffic.inference.classes import CLASSES  # noqa: E402,F401
+from traffic.gtsrb import CLASSES  # noqa: E402,F401
 from traffic.models import build_model, count_params  # noqa: E402,F401
 from traffic.reporting.doc_registry import model_doc  # noqa: E402,F401
 from traffic.reporting.results import N_TEST, N_VAL, load, md_table, test_section  # noqa: E402,F401
 from traffic.reporting.util import J  # noqa: E402,F401
-from traffic.training.protocol import load_protocol  # noqa: E402,F401
+from traffic.experiments.protocol import load_protocol  # noqa: E402,F401
 
 proto = load_protocol()
 EXP = ROOT / "experiments" / "simplecnn"
@@ -114,7 +114,7 @@ SimpleCNN 是本项目自行设计的基线卷积网络，不是预训练模型�
 - 基线取 Adam、学习率 1e-3、ReLU，是这类小型卷积网络的常用起点，不是调出来的。其余实验每次只改一个因素。
 - **S03 同时改了两项**：优化器换成 SGD 的同时，学习率改为 0.05（动量 0.9，权重衰减 5e-4）。因为 Adam 和 SGD 的合适学习率范围不同，直接沿用 1e-3 对 SGD 不公平。所以 S03 的结果反映的是"SGD 配 0.05"这一组，不能单独归因于优化器。
 - 权重衰减随优化器给定：Adam 为 0，AdamW 为 1e-2，SGD 为 5e-4。所以 S04 与 S00 的区别是"AdamW 加权重衰减"这一组。
-- 批大小、增强、调度、精度对所有实验固定，取自冻结的 `experiments/protocol.yaml`。`experiments/protocol.yaml` 和 `split.csv` 的 sha256 记录在 `experiments/frozen_hashes.txt`。本项目最初的协议文件是 JSON，三个模型各有一份旧哈希文件（`experiments/<模型>/frozen_hashes.txt`），保留作历史记录。
+- 批大小、增强、调度、精度对所有实验固定，取自冻结的 `configs/protocol.yaml`。`configs/protocol.yaml` 和 `split.csv` 的 sha256 记录在 `experiments/frozen_hashes.txt`。本项目最初的协议文件是 JSON，三个模型各有一份旧哈希文件（`experiments/<模型>/frozen_hashes.txt`），保留作历史记录。
 
 ## 3. 训练过程
 

@@ -13,7 +13,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 from traffic.config import ROOT  # noqa: E402
-from traffic.inference.classes import CLASSES  # noqa: E402
+from traffic.gtsrb import CLASSES  # noqa: E402
 from traffic.models import get_spec  # noqa: E402
 from traffic.training.experiments import report_info, report_models  # noqa: E402
 

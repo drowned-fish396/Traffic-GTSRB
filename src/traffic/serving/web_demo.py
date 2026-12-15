@@ -11,7 +11,7 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 from traffic.config import ROOT
-from traffic.inference.classes import CLASSES
+from traffic.gtsrb import CLASSES
 from traffic.inference.preprocess import crop_resize
 from traffic.inference.runtime import DATASET_DIR as DATASET, make_onnx_runner, model_names, predict
 

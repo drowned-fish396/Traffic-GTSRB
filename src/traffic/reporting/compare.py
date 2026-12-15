@@ -18,7 +18,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 from traffic.config import CKPT_DIR, ROOT  # noqa: E402
-from traffic.inference.classes import CLASSES  # noqa: E402
+from traffic.gtsrb import CLASSES  # noqa: E402
 from traffic.models import get_spec  # noqa: E402
 from traffic.training.experiments import load_matrix, report_info, report_models  # noqa: E402
 
@@ -66,7 +66,7 @@ def choose_default(models):
 
 
 def select(reselect):
-    path = EXP / "summary" / "selection.json"
+    path = EXP / "selection.json"
     if path.exists() and not reselect:
         return json.loads(path.read_text())
     log = [json.loads(line) for line in (EXP / "test_log.jsonl").read_text().splitlines() if line.strip()]
@@ -319,11 +319,11 @@ def write_doc(rows, best, sel, onnx):
     demo = demo_section()
     doc = f"""# 三个模型的对比
 
-三个模型都在同一份冻结的协议下训练：相同的划分、预处理、增强、损失、批大小、学习率调度和 epoch 数（见 `experiments/protocol.yaml`）。训练、验证、测试的样本数见 `docs/dataset.md`。本文的数字由 `python -m traffic.reporting.compare` 从结果 JSON 生成，没有手填。
+三个模型都在同一份冻结的协议下训练：相同的划分、预处理、增强、损失、批大小、学习率调度和 epoch 数（见 `configs/protocol.yaml`）。训练、验证、测试的样本数见 `docs/dataset.md`。本文的数字由 `python -m traffic.reporting.compare` 从结果 JSON 生成，没有手填。
 
 ## 1. 选哪个模型
 
-**规则（只看验证集，`experiments/summary/selection.json`）：**
+**规则（只看验证集，`experiments/selection.json`）：**
 - 每个模型的最佳配置：SimpleCNN 取 S00（并列时按参数量再按实验编号，见 `docs/model/simplecnn/README.md`），ResNet18 和 VGG11-BN 取各自 `selection.json` 中按 3 个种子验证均值选出的配置。
 - 交付权重：最佳配置 3 个种子中验证 accuracy 最高的那一个，并列取种子编号小的。
 - 默认模型：3 个种子验证 accuracy 均值最高者；与它相差不超过 0.1 个百分点且参数量更少的模型也进入候选，候选中取参数量最少的。
@@ -348,7 +348,7 @@ def write_doc(rows, best, sel, onnx):
 
 ## 3. 表 2：三个最佳配置（测试集）
 
-测试集是官方的 {N_TEST} 张测试集，每个（实验，种子）只评估一次，只用于报告。除验证 accuracy 外的各指标都是 3 个种子的均值 ± 样本标准差（n−1）。单个 epoch 耗时是第 2 个 epoch 起的中位数，对 3 个种子取均值。ONNX 大小和 CPU 推理耗时来自 `experiments/summary/onnx_check.json`；耗时受机器状态影响，只作参考（batch 1，预热 20 次，计时 200 次，onnxruntime CPU）。
+测试集是官方的 {N_TEST} 张测试集，每个（实验，种子）只评估一次，只用于报告。除验证 accuracy 外的各指标都是 3 个种子的均值 ± 样本标准差（n−1）。单个 epoch 耗时是第 2 个 epoch 起的中位数，对 3 个种子取均值。ONNX 大小和 CPU 推理耗时来自 `models/onnx_check.json`；耗时受机器状态影响，只作参考（batch 1，预热 20 次，计时 200 次，onnxruntime CPU）。
 
 {table2(best, onnx)}
 
@@ -404,13 +404,13 @@ python -m traffic.serving.predict 图片路径... [--model simplecnn|resnet18|vg
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--reselect", action="store_true", help="rewrite experiments/summary/selection.json")
+    ap.add_argument("--reselect", action="store_true", help="rewrite experiments/selection.json")
     args = ap.parse_args()
     sel = select(args.reselect)
     print("default model:", sel["default_model"], "| highest mean:", sel["highest_mean_model"], "| candidates:", sel["default_candidates"])
     rows = config_rows()
     best = best_cfg_rows(rows, sel)
-    onnx = jload(EXP / "summary" / "onnx_check.json")
+    onnx = jload(ROOT / "models" / "onnx_check.json")
     assert onnx["all_passed"]
     FIG.mkdir(parents=True, exist_ok=True)
     fig_optim(rows); fig_cost(best, onnx); fig_perclass(best)
