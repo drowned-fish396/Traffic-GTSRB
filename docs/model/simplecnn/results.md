@@ -1,29 +1,24 @@
-# simplecnn 实验结果
+# 验证集结果
 
-## 验证集结果（7829 张，每个实验 1 个种子；F1、F2 是最佳配置 S00 的种子 1、2）
+多种子显示均值 ± 样本标准差。发散配置不参与选优。
 
-| 实验ID | 种子 | 优化器 | 学习率 | 权重衰减 | 激活函数 | 宽度倍数 | 卷积块数 | 参数量 | 最佳epoch | 验证accuracy | 验证答对数 | 验证宏平均precision | 验证宏平均recall | 验证宏平均F1 | 训练耗时(s) |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| S00 | 0 | adam | 0.001 | 0 | relu | 1 | 3 | 629,291 | 19 | 0.9949 | 7789 | 0.9936 | 0.9876 | 0.9899 | 26 |
-| S01 | 0 | adam | 0.01 | 0 | relu | 1 | 3 | 629,291 | 19 | 0.9038 | 7076 | 0.7777 | 0.7709 | 0.7604 | 25 |
-| S02 | 0 | adam | 0.0001 | 0 | relu | 1 | 3 | 629,291 | 20 | 0.9812 | 7682 | 0.9852 | 0.9656 | 0.9722 | 26 |
-| S03 | 0 | sgd | 0.05 | 0.0005 | relu | 1 | 3 | 629,291 | 17 | 0.9946 | 7787 | 0.9920 | 0.9866 | 0.9874 | 24 |
-| S04 | 0 | adamw | 0.001 | 0.01 | relu | 1 | 3 | 629,291 | 17 | 0.9949 | 7789 | 0.9955 | 0.9886 | 0.9913 | 26 |
-| S05 | 0 | adam | 0.001 | 0 | leakyrelu | 1 | 3 | 629,291 | 19 | 0.9935 | 7778 | 0.9946 | 0.9833 | 0.9871 | 26 |
-| S06 | 0 | adam | 0.001 | 0 | gelu | 1 | 3 | 629,291 | 20 | 0.9912 | 7760 | 0.9907 | 0.9799 | 0.9837 | 25 |
-| S07 | 0 | adam | 0.001 | 0 | relu | 0.5 | 3 | 297,259 | 19 | 0.9890 | 7743 | 0.9907 | 0.9740 | 0.9798 | 27 |
-| S08 | 0 | adam | 0.001 | 0 | relu | 2 | 3 | 1,431,595 | 20 | 0.9934 | 7777 | 0.9927 | 0.9809 | 0.9843 | 36 |
-| S09 | 0 | adam | 0.001 | 0 | relu | 1 | 2 | 1,079,467 | 17 | 0.9858 | 7718 | 0.9887 | 0.9738 | 0.9798 | 20 |
-| S10 | 0 | adam | 0.001 | 0 | relu | 1 | 4 | 662,827 | 18 | 0.9941 | 7783 | 0.9946 | 0.9851 | 0.9879 | 26 |
-| S11 | 0 | adam | 0.001 | 0 | relu | 1 | 3 | 629,291 | 19 | 0.9949 | 7789 | 0.9936 | 0.9876 | 0.9899 | 32 |
-| F1 | 1 | adam | 0.001 | 0 | relu | 1 | 3 | 629,291 | 20 | 0.9930 | 7774 | 0.9945 | 0.9826 | 0.9866 | 27 |
-| F2 | 2 | adam | 0.001 | 0 | relu | 1 | 3 | 629,291 | 18 | 0.9939 | 7781 | 0.9940 | 0.9862 | 0.9891 | 26 |
+| 模型 | 配置 | 优化器 | 学习率 | 超参数 | 种子数 | Accuracy | Precision (macro) | Recall (macro) | F1 (macro) |
+|---|---|---|---|---|---|---|---|---|---|
+| simplecnn | S00 | adam | 0.001 | weight_decay=0.0, epochs=20, batch_size=128, width_mult=1.0, blocks=3, activation=relu | 3 | 0.9939 ± 0.0010 | 0.9940 ± 0.0005 | 0.9855 ± 0.0026 | 0.9885 ± 0.0017 |
+| simplecnn | S01 | adam | 0.01 | weight_decay=0.0, epochs=20, batch_size=128, width_mult=1.0, blocks=3, activation=relu | 1 | 0.9038 | 0.7777 | 0.7709 | 0.7604 |
+| simplecnn | S02 | adam | 0.0001 | weight_decay=0.0, epochs=20, batch_size=128, width_mult=1.0, blocks=3, activation=relu | 1 | 0.9812 | 0.9852 | 0.9656 | 0.9722 |
+| simplecnn | S03 | sgd | 0.05 | weight_decay=0.0005, momentum=0.9, epochs=20, batch_size=128, width_mult=1.0, blocks=3, activation=relu | 1 | 0.9946 | 0.9920 | 0.9866 | 0.9874 |
+| simplecnn | S04 | adamw | 0.001 | weight_decay=0.01, epochs=20, batch_size=128, width_mult=1.0, blocks=3, activation=relu | 1 | 0.9949 | 0.9955 | 0.9886 | 0.9913 |
+| simplecnn | S05 | adam | 0.001 | weight_decay=0.0, epochs=20, batch_size=128, width_mult=1.0, blocks=3, activation=leakyrelu | 1 | 0.9935 | 0.9946 | 0.9833 | 0.9871 |
+| simplecnn | S06 | adam | 0.001 | weight_decay=0.0, epochs=20, batch_size=128, width_mult=1.0, blocks=3, activation=gelu | 1 | 0.9912 | 0.9907 | 0.9799 | 0.9837 |
+| simplecnn | S07 | adam | 0.001 | weight_decay=0.0, epochs=20, batch_size=128, width_mult=0.5, blocks=3, activation=relu | 1 | 0.9890 | 0.9907 | 0.9740 | 0.9798 |
+| simplecnn | S08 | adam | 0.001 | weight_decay=0.0, epochs=20, batch_size=128, width_mult=2.0, blocks=3, activation=relu | 1 | 0.9934 | 0.9927 | 0.9809 | 0.9843 |
+| simplecnn | S09 | adam | 0.001 | weight_decay=0.0, epochs=20, batch_size=128, width_mult=1.0, blocks=2, activation=relu | 1 | 0.9858 | 0.9887 | 0.9738 | 0.9798 |
+| simplecnn | S10 | adam | 0.001 | weight_decay=0.0, epochs=20, batch_size=128, width_mult=1.0, blocks=4, activation=relu | 1 | 0.9941 | 0.9946 | 0.9851 | 0.9879 |
+| simplecnn | S11 | adam | 0.001 | weight_decay=0.0, epochs=20, batch_size=128, width_mult=1.0, blocks=3, activation=relu | 1 | 0.9949 | 0.9936 | 0.9876 | 0.9899 |
 
-## 测试集结果（12630 张，每个（实验，种子）只评估一次；标准差为样本标准差，n-1）
+## 测试集结果（仅展示已有记录）
 
-| 实验ID | 种子 | accuracy | 宏平均 precision | 宏平均 recall | 宏平均 F1 | 加权 precision | 加权 recall | 答对数 |
-|---|---|---|---|---|---|---|---|---|
-| S00 | 0 | 0.9906 | 0.9873 | 0.9878 | 0.9872 | 0.9909 | 0.9906 | 12511 |
-| F1 | 1 | 0.9866 | 0.9835 | 0.9810 | 0.9814 | 0.9873 | 0.9866 | 12461 |
-| F2 | 2 | 0.9889 | 0.9848 | 0.9837 | 0.9840 | 0.9891 | 0.9889 | 12490 |
-| **均值 ± 标准差** | | 0.9887 ± 0.0020 | 0.9852 ± 0.0019 | 0.9842 ± 0.0034 | 0.9842 ± 0.0029 | 0.9891 ± 0.0018 | 0.9887 ± 0.0020 | |
+| 模型 | 配置 | 优化器 | 学习率 | 超参数 | 种子数 | Accuracy | Precision (macro) | Recall (macro) | F1 (macro) |
+|---|---|---|---|---|---|---|---|---|---|
+| simplecnn | S00 | adam | 0.001 | weight_decay=0.0, epochs=20, batch_size=128, width_mult=1.0, blocks=3, activation=relu | 3 | 0.9887 ± 0.0020 | 0.9852 ± 0.0019 | 0.9842 ± 0.0034 | 0.9842 ± 0.0029 |

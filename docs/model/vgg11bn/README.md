@@ -1,125 +1,73 @@
 # VGG11-BN
 
-从头训练的 VGG11-BN 卷积部分加自定义分类头，不使用预训练权重，作为"只有卷积堆叠、没有残差连接"的对照。代码在 `src/traffic/models/vgg11bn.py`，结果在 `experiments/vgg11bn/`，训练协议与另外两个模型完全相同（来自冻结的 `experiments/protocol.yaml`）。本文的数字由 `python -m traffic.reporting.docs` 从结果 JSON 生成。
+验证集选优：**V04**。共 6 个配置、18 次训练，累计 1637.4 秒。
 
-## 1. 网络结构
+## 最佳配置的网络结构
 
-输入 3×32×32，输出 43 类 logits。
+输入：3×32×32。输出：43 类。可训练参数：9,368,363。
 
-| 部分 | 说明 |
+按模块统计（不含函数式操作）：Conv2d × 8、BatchNorm2d × 8、ReLU × 9、MaxPool2d × 5、Flatten × 1、Linear × 2、Dropout × 1
+
+| 模块路径 | 类型与参数 |
 |---|---|
-| 卷积部分 | 8 个 Conv 3×3（padding 1，步长 1），每个后接 BatchNorm 和 ReLU。通道序列 64、128、256、256、512、512、512、512，在第 1、2、4、6、8 个卷积后各接 1 个 MaxPool 2×2（步长 2），共 5 个 |
-| 空间尺寸 | 32 → 16 → 8 → 4 → 2 → 1，卷积部分输出 512×1×1 |
-| 自适应池化 | 去掉 |
-| 分类头 | 展平 512 → 全连接 256 → ReLU → Dropout 0.5 → 全连接 43，输出层共 43 个神经元 |
+| `0.0` | `Conv2d(3, 64, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))` |
+| `0.1` | `BatchNorm2d(64, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)` |
+| `0.2` | `ReLU(inplace=True)` |
+| `0.3` | `MaxPool2d(kernel_size=2, stride=2, padding=0, dilation=1, ceil_mode=False)` |
+| `0.4` | `Conv2d(64, 128, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))` |
+| `0.5` | `BatchNorm2d(128, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)` |
+| `0.6` | `ReLU(inplace=True)` |
+| `0.7` | `MaxPool2d(kernel_size=2, stride=2, padding=0, dilation=1, ceil_mode=False)` |
+| `0.8` | `Conv2d(128, 256, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))` |
+| `0.9` | `BatchNorm2d(256, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)` |
+| `0.10` | `ReLU(inplace=True)` |
+| `0.11` | `Conv2d(256, 256, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))` |
+| `0.12` | `BatchNorm2d(256, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)` |
+| `0.13` | `ReLU(inplace=True)` |
+| `0.14` | `MaxPool2d(kernel_size=2, stride=2, padding=0, dilation=1, ceil_mode=False)` |
+| `0.15` | `Conv2d(256, 512, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))` |
+| `0.16` | `BatchNorm2d(512, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)` |
+| `0.17` | `ReLU(inplace=True)` |
+| `0.18` | `Conv2d(512, 512, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))` |
+| `0.19` | `BatchNorm2d(512, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)` |
+| `0.20` | `ReLU(inplace=True)` |
+| `0.21` | `MaxPool2d(kernel_size=2, stride=2, padding=0, dilation=1, ceil_mode=False)` |
+| `0.22` | `Conv2d(512, 512, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))` |
+| `0.23` | `BatchNorm2d(512, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)` |
+| `0.24` | `ReLU(inplace=True)` |
+| `0.25` | `Conv2d(512, 512, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))` |
+| `0.26` | `BatchNorm2d(512, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)` |
+| `0.27` | `ReLU(inplace=True)` |
+| `0.28` | `MaxPool2d(kernel_size=2, stride=2, padding=0, dilation=1, ceil_mode=False)` |
+| `1` | `Flatten(start_dim=1, end_dim=-1)` |
+| `2` | `Linear(in_features=512, out_features=256, bias=True)` |
+| `3` | `ReLU(inplace=True)` |
+| `4` | `Dropout(p=0.5, inplace=False)` |
+| `5` | `Linear(in_features=256, out_features=43, bias=True)` |
 
-- 卷积层 8 层，卷积核 3×3；池化层 5 层（最大池化）；全连接层 2 层（隐层 256 个神经元，输出层 43 个神经元）。
-- 激活函数 ReLU，损失函数交叉熵，不加类别权重。
-- 参数量 9,368,363：卷积和 BatchNorm 9,225,984（BatchNorm 只计可训练的 γ 和 β），分类头 142,379。与设计时的手算值一致。
+## 超参数与训练
 
-## 2. 是否修改了网络结构
+模型可调参数（0 个）：`{}`。优化器：sgd，学习率：0.05。
+批大小 128，训练 20 轮，损失：cross_entropy, no class weights；调度：cosine annealing to 0, no warmup。每轮验证，保留验证准确率最高的最早一轮。
 
-修改了分类头，卷积部分没有改。原版 VGG11-BN 在卷积部分之后有自适应平均池化（把特征图拉到 7×7），再接 25088 → 4096 → 4096 → 1000 的分类头，约 1.2 亿参数，针对 224×224 的输入设计。本项目的输入只有 32×32，卷积部分输出 512×1×1，自适应池化没有意义，原版分类头也用不上，容易过拟合。所以改为 512 → 256 → 43，并加 Dropout 0.5。输出层由 1000 改为 43，不使用预训练权重。
+[指标表](results.md) · [配置汇总](results.csv) · [各次训练与时长](results_runs.csv)
 
-本项目没有做"原版分类头"的对照实验：那需要再构造一个与 32×32 输入不匹配的结构，对本项目没有信息量。所以这个改动的效果没有被实验验证，只是出于输入尺寸的理由。
+## 图表
 
-## 3. 超参数
+![history](../../figures/vgg11bn_history.png)
 
-共 12 项。
+![validation](../../figures/vgg11bn_validation.png)
 
-| 超参 | 基线值（V00） | 是否变化 | 变化的实验 |
-|---|---|---|---|
-| 优化器 | Adam | 是 | V02、V03（AdamW）、V04、V05（SGD） |
-| 学习率 | 1e-3 | 是 | V01、V03（3e-4）、V04（0.05）、V05（0.01） |
-| 权重衰减 | Adam 0，AdamW 1e-2，SGD 5e-4 | 随优化器 | V02 到 V05 |
-| SGD 动量 | 0.9 | 否 |  |
-| 分类头隐层宽度 | 256 | 否 |  |
-| Dropout | 0.5（仅隐层之后） | 否 |  |
-| 批大小 | 128 | 否 |  |
-| 训练轮数 epochs | 20 | 否（来自 01 的冻结协议） |  |
-| 学习率调度 | 余弦退火到 0，无 warmup | 否 |  |
-| 增强 | 平移 ±3 像素，旋转 ±10°，亮度和对比度 ×[0.8, 1.2] | 否 |  |
-| 数值精度 | bf16 自动混合精度 | 否 |  |
-| 随机种子 | 每个配置 0、1、2 | 全部配置 | 每个配置 3 个种子 |
+![test_confusion](../../figures/vgg11bn_test_confusion.png)
 
-**设置依据：**
-- 基线取 Adam、1e-3，与另外两个模型的基线一致。Adam、AdamW 的学习率取 1e-3 和 3e-4，SGD 取 0.05 和 0.01，是这类网络常见的取值范围，不是调出来的。
-- V02 到 V05 同时改变了权重衰减（AdamW 1e-2，SGD 5e-4），因为权重衰减属于优化器设置的一部分，所以它们的结果反映的是"优化器加对应权重衰减"这一组。
-- 批大小、增强、调度、精度对所有实验固定，取自冻结协议。`experiments/protocol.yaml` 和 `split.csv` 的 sha256 记录在 `experiments/frozen_hashes.txt`。本项目最初的协议文件是 JSON，三个模型各有一份旧哈希文件（`experiments/<模型>/frozen_hashes.txt`），保留作历史记录。
-- 每个配置跑 3 个种子（0、1、2），共 18 次训练。**最佳配置 V04** 在任何测试集评估之前，按 3 个种子的验证 accuracy 均值选定，记录在 `experiments/vgg11bn/selection.json`（生成于 2026-12-07T11:48:09）。
+![test_recall](../../figures/vgg11bn_test_recall.png)
 
-## 4. 训练过程
+[结构修改、实验分析与局限](analysis.md)
 
-- 数据一次性放上 GPU，增强和取批在 GPU 上完成。硬件：NVIDIA GeForce RTX 4060 Laptop GPU。epoch 数 20，来自 SimpleCNN 阶段确定并冻结的协议，本阶段没有修改。
-- 保存验证 accuracy 最高的 epoch 的权重，并列取最早的。
-- **训练时长：** Adam 和 AdamW 配置单个 epoch 中位数约 4.8 秒、一次训练约 98 秒；SGD 配置（V04、V05）单个 epoch 约 4.3 和 3.6 秒、一次约 79 和 74 秒。18 次训练合计 1637 秒（27 分钟）。耗时是同一台机器上的实测，只作参考。
-- 没有训练发散的配置。
-- 最佳配置 V04 的曲线（三个种子）：种子 0：训练 accuracy 首次到 0.999 以上在第 （未达到） 个 epoch，最终训练损失 0.0108；验证 accuracy 相对此前最高值的最大回落 0.36 个百分点（第 10 个 epoch）；种子 1：训练 accuracy 首次到 0.999 以上在第 （未达到） 个 epoch，最终训练损失 0.0080；验证 accuracy 相对此前最高值的最大回落 0.47 个百分点（第 6 个 epoch）；种子 2：训练 accuracy 首次到 0.999 以上在第 （未达到） 个 epoch，最终训练损失 0.0129；验证 accuracy 相对此前最高值的最大回落 0.86 个百分点（第 9 个 epoch）。
-
-![最佳配置的训练曲线](../../figures/vgg11bn_curves.png)
-
-## 5. 实验结果
-
-每个配置 3 个种子，下表为均值 ± 样本标准差（n−1）。
-
-
-#### 验证集结果（7829 张）
-
-| 配置 | 优化器 | 学习率 | 权重衰减 | 参数量 | 验证 accuracy | 每个种子答对数 | 宏平均 precision | 宏平均 recall | 宏平均 F1 | 最佳 epoch（种子 0/1/2） | 训练耗时（秒/次） | 验证排名 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| V00 | adam | 0.001 | 0 | 9,368,363 | 0.9939 ± 0.0006 | [7786, 7776, 7782] | 0.9932 ± 0.0023 | 0.9878 ± 0.0014 | 0.9897 ± 0.0021 | 15/19/14 | 98 | 2 |
-| V01 | adam | 0.0003 | 0 | 9,368,363 | 0.9919 ± 0.0019 | [7749, 7777, 7770] | 0.9928 ± 0.0022 | 0.9821 ± 0.0043 | 0.9861 ± 0.0033 | 18/19/14 | 96 | 5 |
-| V02 | adamw | 0.001 | 0.01 | 9,368,363 | 0.9925 ± 0.0012 | [7763, 7768, 7781] | 0.9932 ± 0.0015 | 0.9860 ± 0.0022 | 0.9888 ± 0.0021 | 8/19/14 | 98 | 4 |
-| V03 | adamw | 0.0003 | 0.01 | 9,368,363 | 0.9929 ± 0.0012 | [7784, 7766, 7770] | 0.9939 ± 0.0001 | 0.9846 ± 0.0035 | 0.9881 ± 0.0025 | 11/19/11 | 100 | 3 |
-| V04 **(选中)** | sgd | 0.05 | 0.0005 | 9,368,363 | 0.9945 ± 0.0006 | [7781, 7785, 7791] | 0.9939 ± 0.0002 | 0.9889 ± 0.0015 | 0.9909 ± 0.0010 | 16/16/14 | 79 | 1 |
-| V05 | sgd | 0.01 | 0.0005 | 9,368,363 | 0.9910 ± 0.0007 | [7762, 7762, 7752] | 0.9921 ± 0.0009 | 0.9791 ± 0.0015 | 0.9836 ± 0.0013 | 19/13/14 | 74 | 6 |
-
-#### 测试集结果（12630 张，每次训练评估一次，只用于报告，没有用于选择）
-
-| 配置 | 测试 accuracy | 每个种子答对数 | 宏平均 precision | 宏平均 recall | 宏平均 F1 | 加权 precision | 加权 recall | 验证排名 | 测试排名 |
-|---|---|---|---|---|---|---|---|---|---|
-| V00 | 0.9862 ± 0.0014 | [12466, 12466, 12436] | 0.9761 ± 0.0027 | 0.9835 ± 0.0057 | 0.9789 ± 0.0041 | 0.9872 ± 0.0016 | 0.9862 ± 0.0014 | 2 | 2 |
-| V01 | 0.9860 ± 0.0024 | [12486, 12446, 12427] | 0.9803 ± 0.0048 | 0.9785 ± 0.0007 | 0.9786 ± 0.0024 | 0.9863 ± 0.0023 | 0.9860 ± 0.0024 | 5 | 4 |
-| V02 | 0.9892 ± 0.0006 | [12488, 12490, 12501] | 0.9831 ± 0.0023 | 0.9843 ± 0.0013 | 0.9834 ± 0.0015 | 0.9895 ± 0.0007 | 0.9892 ± 0.0006 | 4 | 1 |
-| V03 | 0.9846 ± 0.0019 | [12429, 12462, 12416] | 0.9761 ± 0.0028 | 0.9790 ± 0.0032 | 0.9768 ± 0.0036 | 0.9852 ± 0.0016 | 0.9846 ± 0.0019 | 3 | 5 |
-| V04 **(选中)** | 0.9861 ± 0.0015 | [12448, 12440, 12476] | 0.9734 ± 0.0022 | 0.9802 ± 0.0025 | 0.9758 ± 0.0018 | 0.9871 ± 0.0015 | 0.9861 ± 0.0015 | 1 | 3 |
-| V05 | 0.9809 ± 0.0021 | [12404, 12358, 12403] | 0.9726 ± 0.0018 | 0.9757 ± 0.0060 | 0.9728 ± 0.0023 | 0.9818 ± 0.0021 | 0.9809 ± 0.0021 | 6 | 6 |
-
-验证排名与测试排名不完全一致，见表中两列。
-
-### 优化器和学习率的影响（验证集）
-
-![优化器和学习率](../../figures/vgg11bn_optim.png)
-
-### 结果解读
-
-- **验证排名和测试排名不一致。** 验证 accuracy 均值最高的是 V04（0.9945 ± 0.0006），按预定规则被选为最佳配置；但它在测试集上排第 3（0.9861 ± 0.0015），测试第 1 名是 V02（0.9892 ± 0.0006），它在验证集上排第 4。V02 比 V04 平均多答对 38.3 张测试图，约是 V04 种子间标准差（18.9 张）的 2.0 倍。测试排名（高到低）：V02（0.9892 ± 0.0006）、V00（0.9862 ± 0.0014）、V04（0.9861 ± 0.0015）、V01（0.9860 ± 0.0024）、V03（0.9846 ± 0.0019）、V05（0.9809 ± 0.0021）。按已定的规则，测试结果只用于报告，不用来改选。
-- 验证第 1 名 V04 与第 2 名 V00（0.9939 ± 0.0006）每个种子平均只差 4.3 张，两者分不出高下。测试集上 V04 与 V00、V01 的均值差在 0.05 个百分点以内。
-- 在两个集合上排最后的都是 V05（SGD 学习率 0.01）。两个集合的完整排名为：验证 V04 > V00 > V03 > V02 > V01 > V05；测试 V02 > V00 > V04 > V01 > V03 > V05。位置没有变化的配置：V00（第 2 名）、V05（第 6 名）。
-- 与另外两个模型最佳配置的测试 accuracy 比较：VGG11-BN V04 0.9861 ± 0.0015，ResNet18 R01 0.9904 ± 0.0022，SimpleCNN S00 0.9887 ± 0.0020。差距与各自的标准差同量级，不能据此说哪个模型更好。参数量 VGG11-BN 约 9.4M、ResNet18 约 11.2M、SimpleCNN 约 0.63M；单次训练耗时 79 秒（V04）、200 秒（R01_s0）、26 秒（S00）。
-
-### 最佳配置在测试集上的每类表现
-
-![测试集混淆矩阵（种子 0）](../../figures/vgg11bn_confusion.png)
-
-![测试集每类 recall](../../figures/vgg11bn_per_class_recall.png)
-
-最佳配置 V04 每类测试 recall 均值最低的三类：27 行人（Pedestrians） 均值 72.2%（60 张，种子 0/1/2：0.600/0.900/0.667）；18 注意危险（General caution） 均值 88.3%（390 张，种子 0/1/2：0.856/0.910/0.882）；30 注意冰雪（Beware of ice/snow） 均值 92.2%（150 张，种子 0/1/2：0.913/0.907/0.947）。这些类别在种子之间的 recall 差异大，图中误差条最大的就是它们；这里只按 recall 数字描述，没有逐张核对误判的原因。
-
-## 6. 复现
+## 复现
 
 ```bash
-source ~/envs/ai-traffic/bin/activate
-python -m traffic.training.train --model vgg11bn --exp-id V00_s0 --optimizer adam --lr 1e-3 --seed 0
-python -m traffic.training.run_experiments --model vgg11bn # 6 个配置 x 种子 0/1/2，已有结果自动跳过
-# 选最佳配置并写 selection.json 之后：
-python -m traffic.evaluation.evaluate --model vgg11bn --exp-id V04_s0       # 每个（实验，种子）至多一次
-python -m traffic.reporting.results --model vgg11bn && python -m traffic.reporting.figures --model vgg11bn
+traffic run --model vgg11bn
+traffic evaluate --model vgg11bn
+traffic report --model vgg11bn
 ```
-
-## 7. 局限
-
-- 每个配置只有 3 个种子，标准差本身估计得很粗，差距在标准差以内的配置无法区分优劣。
-- 验证排名与测试排名不一致，说明按验证集选出的"最佳"配置不一定是测试集上最好的。
-- 输入缩放到 32×32 且不保持宽高比。
-- 分类头的改动没有通过实验验证，只是出于输入尺寸的考虑。

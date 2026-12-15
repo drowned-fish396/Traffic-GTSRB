@@ -1,154 +1,56 @@
 # SimpleCNN
 
-SimpleCNN 是本项目自行设计的基线卷积网络，不是预训练模型。代码在 `src/traffic/models/simplecnn.py`，训练在 `src/traffic/training/train.py`，实验结果在 `experiments/simplecnn/`。本文的数字由 `python -m traffic.reporting.docs` 从结果 JSON 生成。
+验证集选优：**S00**。共 12 个配置、14 次训练，累计 370.9 秒。
 
-## 1. 网络结构（基线 S00）
+## 最佳配置的网络结构
 
-输入 3×32×32，输出 43 类 logits。
+输入：3×32×32。输出：43 类。可训练参数：629,291。
 
-| 层 | 说明 | 输出形状 |
-|---|---|---|
-| 卷积块 1 | Conv 3×3（padding 1，步长 1，3→32），BatchNorm，ReLU，MaxPool 2×2 | 32×16×16 |
-| 卷积块 2 | Conv 3×3（32→64），BatchNorm，ReLU，MaxPool 2×2 | 64×8×8 |
-| 卷积块 3 | Conv 3×3（64→128），BatchNorm，ReLU，MaxPool 2×2 | 128×4×4 |
-| 展平 | | 2048 |
-| 全连接 1 | 2048→256，ReLU，Dropout 0.5 | 256 |
-| 输出层 | 256→43，共 43 个神经元，不带激活，Softmax 包含在交叉熵损失里 | 43 |
+按模块统计（不含函数式操作）：Conv2d × 3、BatchNorm2d × 3、ReLU × 4、MaxPool2d × 3、Flatten × 1、Linear × 2、Dropout × 1
 
-- 卷积层 3 层，每层 1 个卷积（共 3 个卷积），卷积核 3×3；池化层 3 层（MaxPool 2×2）；全连接层 2 层（隐层 256 个神经元，输出层 43 个神经元）。
-- 激活函数 ReLU，损失函数交叉熵，不加类别权重。
-- 参数量 629,291：卷积 93,248，BatchNorm 448（只计可训练的 γ 和 β），全连接 1 524,544，输出层 11,051。与设计时的手算值一致。
+| 模块路径 | 类型与参数 |
+|---|---|
+| `features.0` | `Conv2d(3, 32, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))` |
+| `features.1` | `BatchNorm2d(32, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)` |
+| `features.2` | `ReLU(inplace=True)` |
+| `features.3` | `MaxPool2d(kernel_size=2, stride=2, padding=0, dilation=1, ceil_mode=False)` |
+| `features.4` | `Conv2d(32, 64, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))` |
+| `features.5` | `BatchNorm2d(64, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)` |
+| `features.6` | `ReLU(inplace=True)` |
+| `features.7` | `MaxPool2d(kernel_size=2, stride=2, padding=0, dilation=1, ceil_mode=False)` |
+| `features.8` | `Conv2d(64, 128, kernel_size=(3, 3), stride=(1, 1), padding=(1, 1))` |
+| `features.9` | `BatchNorm2d(128, eps=1e-05, momentum=0.1, affine=True, bias=True, track_running_stats=True)` |
+| `features.10` | `ReLU(inplace=True)` |
+| `features.11` | `MaxPool2d(kernel_size=2, stride=2, padding=0, dilation=1, ceil_mode=False)` |
+| `classifier.0` | `Flatten(start_dim=1, end_dim=-1)` |
+| `classifier.1` | `Linear(in_features=2048, out_features=256, bias=True)` |
+| `classifier.2` | `ReLU(inplace=True)` |
+| `classifier.3` | `Dropout(p=0.5, inplace=False)` |
+| `classifier.4` | `Linear(in_features=256, out_features=43, bias=True)` |
 
-## 2. 超参数
+## 超参数与训练
 
-共 15 项，下表给出取值、是否在实验中变化，以及对应实验。
+模型可调参数（3 个）：`{'activation': 'relu', 'width_mult': 1.0, 'blocks': 3}`。优化器：adam，学习率：0.001。
+批大小 128，训练 20 轮，损失：cross_entropy, no class weights；调度：cosine annealing to 0, no warmup。每轮验证，保留验证准确率最高的最早一轮。
 
-| 超参 | 基线值 | 是否变化 | 变化的实验 |
-|---|---|---|---|
-| 优化器 | adam | 是 | S03（SGD）、S04（AdamW） |
-| 学习率 | 1e-3 | 是 | S01（1e-2）、S02（1e-4）、S03（SGD 用 0.05） |
-| 权重衰减 | Adam 0，AdamW 0.01，SGD 0.0005 | 随优化器 | S03、S04 |
-| SGD 动量 | 0.9 | 否 |  |
-| 激活函数 | ReLU | 是 | S05（LeakyReLU 0.01）、S06（GELU） |
-| 宽度倍数 | 1.0（通道 32/64/128） | 是 | S07（0.5）、S08（2.0） |
-| 卷积块数 | 3 | 是 | S09（2）、S10（4） |
-| 全连接隐层宽度 | 256 | 否 |  |
-| Dropout | 0.5（仅隐层之后） | 否 |  |
-| 批大小 | 128 | 否 |  |
-| 训练轮数 epochs | 20 | 否（由 S00 试跑定出） |  |
-| 学习率调度 | 余弦退火到 0，无 warmup | 否 |  |
-| 增强参数 | 平移 ±3 像素，旋转 ±10°，亮度和对比度 ×[0.8, 1.2] | 否 |  |
-| 数值精度 | bf16 自动混合精度 | 否 |  |
-| 随机种子 | 调参用 0；最佳配置另训 1、2 | 仅 F1、F2 | F1（种子 1）、F2（种子 2） |
+[指标表](results.md) · [配置汇总](results.csv) · [各次训练与时长](results_runs.csv)
 
-**设置依据：**
-- 基线取 Adam、学习率 1e-3、ReLU，是这类小型卷积网络的常用起点，不是调出来的。其余实验每次只改一个因素。
-- **S03 同时改了两项**：优化器换成 SGD 的同时，学习率改为 0.05（动量 0.9，权重衰减 5e-4）。因为 Adam 和 SGD 的合适学习率范围不同，直接沿用 1e-3 对 SGD 不公平。所以 S03 的结果反映的是"SGD 配 0.05"这一组，不能单独归因于优化器。
-- 权重衰减随优化器给定：Adam 为 0，AdamW 为 1e-2，SGD 为 5e-4。所以 S04 与 S00 的区别是"AdamW 加权重衰减"这一组。
-- 批大小、增强、调度、精度对所有实验固定，取自冻结的 `experiments/protocol.yaml`。`experiments/protocol.yaml` 和 `split.csv` 的 sha256 记录在 `experiments/frozen_hashes.txt`。本项目最初的协议文件是 JSON，三个模型各有一份旧哈希文件（`experiments/<模型>/frozen_hashes.txt`），保留作历史记录。
+## 图表
 
-## 3. 训练过程
+![history](../../figures/simplecnn_history.png)
 
-- 数据一次性放上 GPU，增强和取批都在 GPU 上完成，不用 DataLoader。硬件：NVIDIA GeForce RTX 4060 Laptop GPU。
-- 每个 epoch 先在训练集上增强并更新，再在验证集上评估；保存验证 accuracy 最高的 epoch 的权重，并列时取最早的。
-- **epoch 数的确定：** 先用 30 个 epoch 试跑 S00（保留为 `S00_trial30.json`），最佳 epoch 是第 19 个，验证 accuracy 0.9951，不在最后 5 个 epoch 内，按预定规则把 epoch 数改为 20，在协议冻结后重跑 S00，最佳 epoch 是第 19 个，验证 accuracy 0.9949。
-- **训练时长：** S00 单个 epoch 约 1.2 秒（第 1 个 epoch 2.6 秒，含初始化），一次 20 个 epoch 的训练约 26 秒。14 次正式训练（S00 到 S11、F1、F2）合计 371 秒，单次耗时在 20 到 36 秒之间，其中 2 倍宽度的 S08 最慢。另有 30 epoch 试跑 38 秒。
-- 同配置同种子的两次训练（S00 与 S11）的每个 epoch 的损失和准确率完全相同，在这台机器上训练可复现。这是观察到的现象，没有开启严格的确定性算法。
+![validation](../../figures/simplecnn_validation.png)
 
-![训练曲线](../../figures/simplecnn_curves.png)
+![test_confusion](../../figures/simplecnn_test_confusion.png)
 
-## 4. 是否修改了网络结构
+![test_recall](../../figures/simplecnn_test_recall.png)
 
-SimpleCNN 是自行设计的，没有修改预训练结构。实验中只改了宽度和层数这两个结构因素，每次改一个：
+[结构修改、实验分析与局限](analysis.md)
 
-- **宽度倍数**：所有卷积通道乘以倍数后取整（基线 32/64/128），全连接隐层固定为 256。0.5 倍的通道是 16/32/64，2 倍是 64/128/256。
-- **卷积块数**：2 块的通道是 32/64，4 块是 32/64/128/256。块数变化会改变展平后的维度（2 块 4096，3 块 2048，4 块 1024），所以参数量不随块数单调变化：2 块 1,079,467，3 块 629,291，4 块 662,827。2 块的参数量比基线多，因为全连接 1 的输入更大。
-
-## 5. 实验结果
-
-### 验证集（表格由 `traffic.reporting.results` 生成，与 `results.md` 相同）
-
-| 实验ID | 种子 | 优化器 | 学习率 | 权重衰减 | 激活函数 | 宽度倍数 | 卷积块数 | 参数量 | 最佳epoch | 验证accuracy | 验证答对数 | 验证宏平均precision | 验证宏平均recall | 验证宏平均F1 | 训练耗时(s) |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| S00 | 0 | adam | 0.001 | 0 | relu | 1 | 3 | 629,291 | 19 | 0.9949 | 7789 | 0.9936 | 0.9876 | 0.9899 | 26 |
-| S01 | 0 | adam | 0.01 | 0 | relu | 1 | 3 | 629,291 | 19 | 0.9038 | 7076 | 0.7777 | 0.7709 | 0.7604 | 25 |
-| S02 | 0 | adam | 0.0001 | 0 | relu | 1 | 3 | 629,291 | 20 | 0.9812 | 7682 | 0.9852 | 0.9656 | 0.9722 | 26 |
-| S03 | 0 | sgd | 0.05 | 0.0005 | relu | 1 | 3 | 629,291 | 17 | 0.9946 | 7787 | 0.9920 | 0.9866 | 0.9874 | 24 |
-| S04 | 0 | adamw | 0.001 | 0.01 | relu | 1 | 3 | 629,291 | 17 | 0.9949 | 7789 | 0.9955 | 0.9886 | 0.9913 | 26 |
-| S05 | 0 | adam | 0.001 | 0 | leakyrelu | 1 | 3 | 629,291 | 19 | 0.9935 | 7778 | 0.9946 | 0.9833 | 0.9871 | 26 |
-| S06 | 0 | adam | 0.001 | 0 | gelu | 1 | 3 | 629,291 | 20 | 0.9912 | 7760 | 0.9907 | 0.9799 | 0.9837 | 25 |
-| S07 | 0 | adam | 0.001 | 0 | relu | 0.5 | 3 | 297,259 | 19 | 0.9890 | 7743 | 0.9907 | 0.9740 | 0.9798 | 27 |
-| S08 | 0 | adam | 0.001 | 0 | relu | 2 | 3 | 1,431,595 | 20 | 0.9934 | 7777 | 0.9927 | 0.9809 | 0.9843 | 36 |
-| S09 | 0 | adam | 0.001 | 0 | relu | 1 | 2 | 1,079,467 | 17 | 0.9858 | 7718 | 0.9887 | 0.9738 | 0.9798 | 20 |
-| S10 | 0 | adam | 0.001 | 0 | relu | 1 | 4 | 662,827 | 18 | 0.9941 | 7783 | 0.9946 | 0.9851 | 0.9879 | 26 |
-| S11 | 0 | adam | 0.001 | 0 | relu | 1 | 3 | 629,291 | 19 | 0.9949 | 7789 | 0.9936 | 0.9876 | 0.9899 | 32 |
-| F1 | 1 | adam | 0.001 | 0 | relu | 1 | 3 | 629,291 | 20 | 0.9930 | 7774 | 0.9945 | 0.9826 | 0.9866 | 27 |
-| F2 | 2 | adam | 0.001 | 0 | relu | 1 | 3 | 629,291 | 18 | 0.9939 | 7781 | 0.9940 | 0.9862 | 0.9891 | 26 |
-
-### 各因素的影响（验证集，种子 0）
-
-| 因素 | 取值 | 实验 | 验证 accuracy | 答对/7829 | 与 S00 相差 | 参数量 |
-|---|---|---|---|---|---|---|
-| 学习率（Adam） | 1e-4 | S02 | 0.9812 | 7682 | -107 | 629,291 |
-| 学习率（Adam） | 1e-3（基线） | S00 | 0.9949 | 7789 | +0 | 629,291 |
-| 学习率（Adam） | 1e-2 | S01 | 0.9038 | 7076 | -713 | 629,291 |
-| 优化器 | Adam 1e-3（基线） | S00 | 0.9949 | 7789 | +0 | 629,291 |
-| 优化器 | AdamW 1e-3 | S04 | 0.9949 | 7789 | +0 | 629,291 |
-| 优化器 | SGD 0.05 | S03 | 0.9946 | 7787 | -2 | 629,291 |
-| 激活函数 | ReLU（基线） | S00 | 0.9949 | 7789 | +0 | 629,291 |
-| 激活函数 | LeakyReLU | S05 | 0.9935 | 7778 | -11 | 629,291 |
-| 激活函数 | GELU | S06 | 0.9912 | 7760 | -29 | 629,291 |
-| 宽度倍数 | 0.5 | S07 | 0.9890 | 7743 | -46 | 297,259 |
-| 宽度倍数 | 1.0（基线） | S00 | 0.9949 | 7789 | +0 | 629,291 |
-| 宽度倍数 | 2.0 | S08 | 0.9934 | 7777 | -12 | 1,431,595 |
-| 卷积块数 | 2 | S09 | 0.9858 | 7718 | -71 | 1,079,467 |
-| 卷积块数 | 3（基线） | S00 | 0.9949 | 7789 | +0 | 629,291 |
-| 卷积块数 | 4 | S10 | 0.9941 | 7783 | -6 | 662,827 |
-
-![各因素对验证准确率的影响](../../figures/simplecnn_factors.png)
-
-### 种子带来的波动
-
-最佳配置（S00，Adam 基线）另训种子 1、2（F1、F2）。三个种子的验证答对数分别是 7789、7774、7781，极差 15 张（占 7829 张的 0.19%）；验证 accuracy 均值 0.9939，标准差 0.0010。
-
-据此：
-- 学习率 1e-2（S01，相差 -713 张）和 1e-4（S02，-107 张）、宽度 0.5（S07，-46 张）、2 个卷积块（S09，-71 张）与基线的差距超过这个极差。
-- S03、S04、S05、S08、S10 与 S00 的差距（分别 -2、+0、-11、-12、-6 张）都在这个极差以内，单种子无法判断它们与基线孰优孰劣。
-- S11 按规则（每个因素取最优值，并列取基线）推出的配置与 S00 完全相同，所以只是重复。S04（AdamW）与 S00 的验证答对数相同，按规则取基线 S00 作为最佳配置。
-- 调参和选最佳配置都用种子 0，而种子 0（S00）的验证答对数在三个种子中最高，所以对外报告以三个种子的均值为准。
-
-### 测试集（最佳配置 S00 的 3 个种子，各评估一次）
-
-| 实验ID | 种子 | accuracy | 宏平均 precision | 宏平均 recall | 宏平均 F1 | 加权 precision | 加权 recall | 答对数 |
-|---|---|---|---|---|---|---|---|---|
-| S00 | 0 | 0.9906 | 0.9873 | 0.9878 | 0.9872 | 0.9909 | 0.9906 | 12511 |
-| F1 | 1 | 0.9866 | 0.9835 | 0.9810 | 0.9814 | 0.9873 | 0.9866 | 12461 |
-| F2 | 2 | 0.9889 | 0.9848 | 0.9837 | 0.9840 | 0.9891 | 0.9889 | 12490 |
-| **均值 ± 标准差** | | 0.9887 ± 0.0020 | 0.9852 ± 0.0019 | 0.9842 ± 0.0034 | 0.9842 ± 0.0029 | 0.9891 ± 0.0018 | 0.9887 ± 0.0020 | |
-
-- 测试 accuracy 均值 0.9887，比验证集的均值（0.9939）低 0.52 个百分点。验证集由训练集按轨迹划出，测试集是官方独立的测试集；本项目没有单独验证两者差距的原因。
-- 每类测试 recall 均值最低的三类：30 注意冰雪（Beware of ice/snow） 86.4%（150 张）；22 路面颠簸（Bumpy road） 86.9%（120 张）；21 连续弯路（Double curve） 90.4%（90 张）。
-- 种子 0 的混淆矩阵中，被误判最多的 5 组（真实类 → 预测类，张数）：30→23，18 张；3→5，17 张；18→21，11 张；22→25，7 张；25→11，5 张。
-- 训练集中暗图占比高的类别，其测试 recall（三个种子）：类 6：0.993/1.000/0.993；类 8：0.989/0.933/0.964；类 10：0.998/0.998/0.998；类 42：1.000/1.000/0.989。
-
-![测试集混淆矩阵（种子 0）](../../figures/simplecnn_confusion.png)
-
-![测试集每类 recall](../../figures/simplecnn_per_class_recall.png)
-
-## 6. 复现
+## 复现
 
 ```bash
-source ~/envs/ai-traffic/bin/activate
-python -m traffic.data.prepare                      # 缓存、划分、草稿协议
-python -m traffic.training.train --model simplecnn --exp-id S00 --seed 0   # 单次实验
-python -m traffic.training.run_experiments --model simplecnn   # S01 到 S10
-python -m traffic.training.run_experiments --model simplecnn --only S11 F1 F2
-python -m traffic.evaluation.evaluate --model simplecnn --exp-id S00         # 测试集，每个（实验，种子）至多一次
-python -m traffic.reporting.results --model simplecnn && python -m traffic.reporting.figures --model simplecnn
+traffic run --model simplecnn
+traffic evaluate --model simplecnn
+traffic report --model simplecnn
 ```
-
-## 7. 局限
-
-- 调参阶段每个配置只有一个种子，差距在 15 张以内的配置无法区分优劣。
-- 输入缩放到 32×32 且不保持宽高比，约一半的训练图是放大得到的。
-- 验证集上最弱的类和测试集上最弱的类不同，验证集上的弱点对测试集没有预测力。
