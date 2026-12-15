@@ -21,22 +21,21 @@
 
 三者的差距与标准差同量级，不能据此排名。默认模型 ResNet18 是按验证集规则选出的。完整表格和取舍分析见 [`docs/comparison.md`](docs/comparison.md)。
 
-## 快速开始
+## 快速开始：使用已交付模型
 
-需要 Python 3.10。先建虚拟环境，装 PyTorch，再装其余依赖：
+在仓库根目录用 Python 3.10 创建环境（已有环境可跳过第一行）。使用可编辑安装，因为配置、数据和权重位于源码仓库内。无需下载训练集即可对外部图片预测。
 
 ```bash
 uv venv ~/envs/ai-traffic --python 3.10
 source ~/envs/ai-traffic/bin/activate
-uv pip install torch==2.14.1 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cu130
-uv pip install -r requirements.txt
-uv pip install -e .   # 安装本项目的包 traffic（src/traffic）
-python -m traffic.serving.predict demo/14_41.png --model all
+uv pip install -e .
+traffic --help
+traffic predict demo/14_41.png --model all
 ```
 
-PyTorch 的 CUDA 版本、国内镜像的装法见 [`docs/environment.md`](docs/environment.md)。之后每次打开新终端，下面的命令都要先 `source ~/envs/ai-traffic/bin/activate`。没有 `uv` 时可以用 `python3 -m venv` 加 `pip install`，参数相同。
+`python -m traffic` 与 `traffic` 等价。默认使用 ONNX Runtime CPU；`--backend torch` 要另装 PyTorch 和 torchvision。省略 `--model` 时加载 `models/manifest.json` 指定的默认模型。
 
-不写 `--model` 时用默认模型；`--backend onnx` 只需要 numpy、pillow、onnxruntime。`dataset/GTSRB/` 内的图片会自动按标注裁剪；其他图片取整张图，需先裁出标志，或用 `--roi X1 Y1 X2 Y2` 指定。
+对 `dataset/GTSRB/` 下 CSV 中列出的图片会按标注裁剪；外部图片取整张图，可以用 `--roi X1 Y1 X2 Y2` 指定范围（含右下角）。
 
 ## 用网页验收任意图片
 
@@ -44,71 +43,106 @@ PyTorch 的 CUDA 版本、国内镜像的装法见 [`docs/environment.md`](docs/
 
 ```bash
 source ~/envs/ai-traffic/bin/activate
-python -m traffic.serving.web_demo
+traffic web
 ```
 
 看到"演示已就绪"后，在浏览器打开 <http://127.0.0.1:8000>。按 Ctrl+C 停止。
 
 1. 选择图片（JPG、PNG、WebP，最大 10 MB），或直接 Ctrl+V 粘贴。
 2. 点击"开始识别"。
-3. 结果表给出三个模型各自的首选类别和置信度；展开"第 2、3 名"看候选；页面下方有 43 类标志图鉴，可以对照。
+3. 结果表给出三个模型各自的首选类别和置信度；展开"第 2、3 名"看候选；页面下方可对照 43 类标志（图鉴缩略图需要本地 `dataset/GTSRB/Meta/`）。
 
 注意：
 - 网页把整张图直接缩放到 32×32，不检测标志。上传前先裁出以标志为主体的图。
 - 模型对任何输入都会在 43 类里给出一个答案，包括不是交通标志的图。置信度高不代表这是 GTSRB 里的标志。
 - 服务只监听本机（127.0.0.1）。WSL2 里通常可以从 Windows 浏览器访问，本项目没有在其他环境验证。
 
-## 目录
+## 实验环境与目录
 
-| 路径 | 内容 |
-|---|---|
-| `src/traffic/` | Python 包，按职责分子包（见下表） |
-| `configs/` | 每个模型一个 YAML：实验矩阵和报告设置 |
-| `tests/` | pytest 测试 |
-| `experiments/` | 冻结的协议（`protocol.yaml`）和划分、哈希记录、全部训练和测试结果、选择记录 |
-| `models/` | 三个模型的权重（`.pt`）、ONNX 和元数据 |
-| `docs/` | 数据集文档、三个模型的文档、对比文档、图表 |
-| `demo/` | 外部照片，文件名为 `序号_类别.png`，标签在 `labels.csv`（人工目视判断） |
-
-`src/traffic/` 的子包：
-
-| 子包 | 内容 | 依赖 |
-|---|---|---|
-| `inference/` | 类别名、预处理、ONNX 推理 | 只用 numpy、pillow、onnxruntime，不导入 torch 和 pandas |
-| `data/` | 缓存数据加载、增强、数据准备 | torch、pandas |
-| `models/` | 模型注册表，每个网络一个文件 | torch |
-| `training/` | 协议、优化器注册表、训练、实验矩阵 | torch |
-| `evaluation/` | 测试集评估和测试集守卫 | torch |
-| `reporting/` | 结果表、图、`docs/` 里的文档 | pandas、matplotlib |
-| `serving/` | 预测命令行、网页、打包、ONNX 导出 | 视功能而定 |
-
-## 复现
-
-数据缓存默认写到 `~/ai-traffic-cache`，可用环境变量 `AI_TRAFFIC_CACHE` 或 `configs/paths.yaml` 里的 `cache_dir` 改位置。需要 GPU 训练。先激活环境（`source ~/envs/ai-traffic/bin/activate`）。
+按 [环境记录](docs/environment.md) 安装适合本机的 PyTorch 和 torchvision，再安装完整依赖：
 
 ```bash
-python -m traffic.data.prepare                                      # 缓存、划分、草稿协议
-python -m traffic.training.run_experiments --model simplecnn        # 也可换成 resnet18、vgg11bn
-python -m traffic.evaluation.evaluate --model resnet18 --exp-id R01_s0   # 每个（实验，种子）至多评估一次
-python -m traffic.reporting.results --model resnet18 && python -m traffic.reporting.figures --model resnet18
-python -m traffic.reporting.compare
-python -m traffic.serving.package_models && python -m traffic.serving.export_onnx
-python -m traffic.reporting.docs                                    # 重新生成 docs/ 下的文档
-python -m pytest                                                    # 测试
+uv pip install -e ".[train,report,export,test]"
+pytest                 # CPU、模拟数据和仓库自带权重，不要求原始数据集
+ruff check .
 ```
 
-细节见各模型的 `docs/model/<模型>/README.md`。
+| 位置 | 用途 |
+|---|---|
+| `configs/protocol.yaml` | 冻结协议，与 `experiments/split.csv` 一起由 `experiments/frozen_hashes.txt` 校验 |
+| `configs/models/` | 每个模型的实验矩阵，配置项覆盖 defaults |
+| `experiments/<模型>/` | 训练结果、单模型选优、正式测试结果 |
+| `experiments/selection.json` | 跨模型选优，交付权重由验证结果决定 |
+| `models/` | Git 跟踪的最终 `.pt`、`.onnx`、元数据、清单与 `onnx_check.json` |
+| `docs/` | 数据集、模型和对比报告；历史分析与自动生成文件分开 |
+| `src/traffic/` | `models` 定义网络，`experiments` 调度选优，`data`、`training`、`evaluation` 处理数据与训练评估，`reporting` 出报告，`inference`、`deployment`、`demo` 负责预测、交付和展示 |
 
-## 后续方向
+将 GTSRB 原始数据放在 `dataset/GTSRB/`（包含 `Train.csv`、`Test.csv`、`Train/`、`Test/`）。缓存查找顺序：`AI_TRAFFIC_CACHE` → 本机 `configs/paths.yaml` 的 `cache_dir` → `~/ai-traffic-cache`。数据缓存和 `ckpt/` 不入 Git。新训练记录用缓存相对路径；旧记录可按模型和 ID 在新缓存下定位。
 
-- **新增网络。** 新网络需要三处，其余代码不用改：
-  1. `src/traffic/models/<名字>.py`：写网络，用 `register_model("<名字>", "<显示名>", params=[Param(...)])(工厂函数)` 注册，并在 `params` 里声明它的超参。`train` 的命令行选项由这些声明自动生成，未声明的参数会被拒绝。
-  2. `configs/<名字>.yaml`：写实验矩阵（参考现有三个文件）。多个种子的模型写 `seeds` 和 `experiments`，单种子的写 `defaults` 和 `experiments`。`report:` 一节给出报告里的顺序、颜色和图的设置。
-  3. `src/traffic/reporting/model_docs/<名字>.py`：用 `@model_doc("<名字>")` 注册模型文档的生成函数，结构说明写在这个文件里。
+```bash
+traffic prepare                        # 首次生成缓存；已有缓存不必重复运行
+pytest -m data                         # 需要真实数据与缓存
+traffic report --dataset               # 更新数据集文档
+traffic train --model resnet18 --smoke # 临时训练 1 轮，最多 256 张样本
+traffic run --model resnet18 --dry-run # 检查配置与已有结果，不训练、不写报告
+```
 
-  还依赖模型名的地方：`serving/web_demo.py` 里的页面显示名 `DISPLAY_NAMES`（没列出的模型显示它的注册名）。`reporting/figures.py` 里的单种子图（`plot_factors` 等）只适用于 SimpleCNN 的因素对比，新的单种子模型没有现成的图。这些我没有改，因为没有第四个网络可以验证。
-- **网页支持框选标志。** 现在网页不裁剪，背景多的图会影响结果。
-- **更多外部照片，并独立核对标签。** 现有标签是人工目视判断。
+## 增加一个网络
+
+例如，新增 `src/traffic/models/tinycnn.py`，输入为 RGB 32×32，返回 43 个 logits。`Param` 的名称和类型要与工厂参数一致。
+
+```python
+from torch import nn
+from traffic.gtsrb import IMAGE_CHANNELS, NUM_CLASSES
+from traffic.models import Param, register_model
+
+@register_model("tinycnn", "TinyCNN", params=[Param("width", int, 32)])
+def tinycnn(width=32):
+    return nn.Sequential(
+        nn.Conv2d(IMAGE_CHANNELS, width, 3), nn.ReLU(),
+        nn.AdaptiveAvgPool2d(1), nn.Flatten(), nn.Linear(width, NUM_CLASSES),
+    )
+```
+
+新增 `configs/models/tinycnn.yaml`：
+
+```yaml
+model: tinycnn
+seeds: [0, 1, 2]
+defaults: {optimizer: adam, lr: 0.001, width: 32}
+experiments:
+  T00: {}
+  T01: {width: 64}
+  T02: {optimizer: adamw, lr: 0.0003}
+```
+
+新模型省略 `seeds` 时默认 `[0, 1, 2]`。每个配置按种子展开，例如 `T00_s0`。SimpleCNN 单独保留历史编号、种子 0 调参与 F1/F2 补跑规则。
+
+```bash
+traffic train --model tinycnn --smoke
+traffic train --model tinycnn --exp-id T00_s0     # 单次训练，使用该 ID 对应的配置
+traffic run --model tinycnn --only T01_s0 T01_s1 # 只执行部分实验
+traffic run --model tinycnn                       # 补齐矩阵、选优、生成 validation/ 报告
+traffic select --model tinycnn                    # 可选：单独重算验证排名
+traffic evaluate --model tinycnn                  # 显式测试最佳配置的每个种子
+traffic report --model tinycnn                    # 读已有结果，不触发测试
+traffic compare                                   # 跨模型选优并生成对比报告
+```
+
+- 同一模型内 ID 唯一。单次训练拒绝覆盖，批量训练跳过配置相同的记录，配置冲突时报错。修改网络源码后需自行换 ID；未列入矩阵的单次实验不参与排名。
+- 所需种子缺失则不选优；任一种子发散则排除该配置。按验证 accuracy 均值降序、参数量升序、配置 ID 升序选优。交付种子看验证 accuracy，并列取较小种子。跨模型在最高均值 0.1 个百分点范围内优先参数更少者。
+- 正式测试按模型、实验 ID 和种子在 `experiments/test_log.jsonl` 去重，请勿并行启动相同评估。原 42 次测试记录保留，不重跑。
+- `docs/model/<模型>/analysis.md` 可手写架构改动、设计原因和实验结论；自动报告只链接此文件，不改写它。网络结构表统计实际注册子模块，不推断函数式操作或论文定义的网络深度。
+
+## 交付与演示
+
+```bash
+traffic package  # 在 CPU 验证选定的检查点后更新 models/，旧 ONNX 验证失效
+traffic export   # 需要网络支持 ONNX；用完整验证集检查后才能重新启用 ONNX 推理
+traffic demo     # 需缓存，生成测试样例与外部图片并排预测图，不写测试指标
+```
+
+打包、导出不会自动提交。请确认 `models/onnx_check.json` 通过后再提交交付文件。已有模型可直接使用，不必重新打包。新机器没有训练检查点时，只有与选定实验 ID 一致的已交付权重可作为回退。
 
 ## 局限
 

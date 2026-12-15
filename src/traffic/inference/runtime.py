@@ -4,7 +4,7 @@ import json
 
 import numpy as np
 
-from traffic.config import ROOT
+from traffic import ROOT
 
 MODELS_DIR = ROOT / "models"
 DATASET_DIR = ROOT / "dataset" / "GTSRB"

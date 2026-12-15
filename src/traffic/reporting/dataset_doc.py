@@ -2,10 +2,11 @@
 
 import numpy as np
 import pandas as pd
+
 from traffic.config import CACHE_DIR, ROOT
 from traffic.data.dataset import load_test_labels
-from traffic.gtsrb import CLASSES, NUM_CLASSES, IMAGE_SIZE
 from traffic.experiments.protocol import load_protocol
+from traffic.gtsrb import CLASSES, IMAGE_SIZE, NUM_CLASSES
 
 
 def render():

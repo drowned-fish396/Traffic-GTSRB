@@ -1,9 +1,17 @@
 """traffic.inference must not pull in torch, pandas or sklearn (ONNX deployment environment)."""
+
 import subprocess
 import sys
 
-FORBIDDEN = ("torch", "pandas", "sklearn")
-MODULES = ("traffic.gtsrb", "traffic.inference.preprocess", "traffic.inference.runtime")
+FORBIDDEN = ("torch", "pandas", "sklearn", "matplotlib", "yaml")
+MODULES = (
+    "traffic.cli",
+    "traffic.demo.web_demo",
+    "traffic.inference.predict",
+    "traffic.gtsrb",
+    "traffic.inference.preprocess",
+    "traffic.inference.runtime",
+)
 
 
 def test_inference_does_not_import_training_libraries():

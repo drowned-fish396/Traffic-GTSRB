@@ -1,4 +1,5 @@
 import pytest
+
 from traffic.config import CACHE_DIR, ROOT
 from traffic.reporting import dataset_doc
 from traffic.reporting.results import collect, rows, table

@@ -1,6 +1,7 @@
 """Write generated files only. analysis.md belongs to the author."""
 
 import argparse
+
 from traffic.config import ROOT
 from traffic.experiments.config import available_models
 from traffic.experiments.protocol import frozen_protocol

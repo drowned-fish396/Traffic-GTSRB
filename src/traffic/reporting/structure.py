@@ -1,8 +1,9 @@
 """Inspect instantiated layers; do not equate a module count with paper depth."""
 
 from collections import Counter
+
+from traffic.gtsrb import IMAGE_CHANNELS, IMAGE_SIZE, NUM_CLASSES
 from traffic.models import build_model, count_params
-from traffic.gtsrb import NUM_CLASSES, IMAGE_SIZE, IMAGE_CHANNELS
 
 
 def describe(run):

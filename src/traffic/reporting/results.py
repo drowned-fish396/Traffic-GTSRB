@@ -3,10 +3,12 @@
 import json
 import statistics as st
 from collections import defaultdict
+
 import pandas as pd
-from traffic.models import get_spec
+
 from traffic.experiments.config import load_matrix
 from traffic.experiments.protocol import frozen_protocol
+from traffic.models import get_spec
 
 METRICS = (
     "accuracy",

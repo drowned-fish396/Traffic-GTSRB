@@ -101,7 +101,3 @@ def package(sel, proto, output):
         )
     (output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     print("default model:", manifest["default_model"], "| wrote models/{manifest.json,<name>.pt,<name>.json}")
-
-
-if __name__ == "__main__":
-    main()

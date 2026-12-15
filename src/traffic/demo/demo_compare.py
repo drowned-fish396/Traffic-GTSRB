@@ -142,7 +142,3 @@ def main():
             )
     (ROOT / "docs" / "demo_results.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines[-12:]))
-
-
-if __name__ == "__main__":
-    main()

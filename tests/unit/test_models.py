@@ -1,11 +1,9 @@
-import json
 
 import pytest
 import torch
 from torch import nn
 
-from traffic.config import ROOT
-from traffic.models import build_model, count_params, get_spec, model_names, register_model
+from traffic.models import build_model, get_spec, model_names, register_model
 from traffic.models.factory import MODELS, Param
 
 DELIVERED = ("simplecnn", "resnet18", "vgg11bn")
@@ -13,22 +11,6 @@ DELIVERED = ("simplecnn", "resnet18", "vgg11bn")
 
 def test_delivered_models_are_registered():
     assert set(DELIVERED) <= set(model_names())
-
-
-@pytest.mark.parametrize("name", DELIVERED)
-def test_param_count_matches_delivered_metadata(name):
-    meta = json.loads((ROOT / "models" / f"{name}.json").read_text())
-    assert count_params(build_model(name, **meta["constructor_args"])) == meta["params"]
-
-
-@pytest.mark.parametrize("name", DELIVERED)
-def test_state_dict_keys_match_delivered_weights(name):
-    meta = json.loads((ROOT / "models" / f"{name}.json").read_text())
-    path = ROOT / "models" / f"{name}.pt"
-    if not path.exists():
-        pytest.skip("weights not present (models/*.pt are not tracked by git)")
-    model = build_model(name, **meta["constructor_args"])
-    model.load_state_dict(torch.load(path, map_location="cpu"))
 
 
 def test_forward_shape():

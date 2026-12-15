@@ -11,7 +11,7 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 
-from traffic.config import ROOT
+from traffic import ROOT
 from traffic.gtsrb import CLASSES
 from traffic.inference.preprocess import crop_resize
 from traffic.inference.runtime import DATASET_DIR as DATASET
@@ -128,7 +128,3 @@ def main():
             server.serve_forever()
         except KeyboardInterrupt:
             pass
-
-
-if __name__ == "__main__":
-    main()

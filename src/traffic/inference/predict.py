@@ -64,7 +64,3 @@ def main(argv=None):
         for n in names:
             for rank, (c, zh, en, p) in enumerate(predict(runners[n], u8, args.topk), 1):
                 print(f"  {n:9} #{rank} class {c:2d} {zh}（{en}）  {100 * p:.1f}%")
-
-
-if __name__ == "__main__":
-    main()

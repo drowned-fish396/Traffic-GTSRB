@@ -5,7 +5,7 @@ import json
 import statistics as st
 from pathlib import Path
 
-from traffic.config import CACHE_DIR, EXPERIMENTS_DIR
+from traffic.config import CACHE_DIR, EXPERIMENTS_DIR, ROOT
 from traffic.experiments.config import available_models, load_matrix
 from traffic.experiments.protocol import frozen_protocol
 
@@ -14,10 +14,16 @@ TOLERANCE = 0.001
 
 def checkpoint(model, eid, stored):
     path = Path(stored)
-    if not path.is_absolute():
-        return CACHE_DIR / path
-    relocated = CACHE_DIR / "ckpt" / model / f"{eid}.pt"
-    return relocated if relocated.exists() else path
+    relocated = CACHE_DIR / "ckpt" / model / f"{eid}.pt" if path.is_absolute() else CACHE_DIR / path
+    if relocated.is_file():
+        return relocated
+    if path.is_absolute() and path.is_file():
+        return path
+    # A fresh checkout includes only the selected seed of each delivered model.
+    meta = ROOT / "models" / f"{model}.json"
+    if meta.exists() and json.loads(meta.read_text())["experiment_id"] == eid:
+        return meta.with_suffix(".pt")
+    raise FileNotFoundError(f"missing checkpoint: {relocated}")
 
 
 def rank(runs, proto):

@@ -10,7 +10,7 @@
 | torchvision | 0.29.1+cu130 |
 | PyTorch 编译的 CUDA | 13.0 |
 
-其余依赖的版本见 `requirements.txt`。
+其余依赖的版本见 `pyproject.toml`。
 
 ## 安装命令
 
@@ -19,7 +19,7 @@
 ```bash
 source ~/envs/ai-traffic/bin/activate
 uv pip install torch==2.14.1 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cu130
-uv pip install -r requirements.txt
+uv pip install -e ".[train,report,export,test]"
 ```
 
 本次实际安装时，官方源下载速度约 0.4 MB/s，且 `pypi.nvidia.com` 多次超时，改用阿里云镜像加速，包版本与官方一致：
@@ -29,7 +29,7 @@ uv pip install torch==2.14.1 torchvision==0.29.1 \
   --index-url https://mirrors.aliyun.com/pytorch-wheels/cu130/ \
   --extra-index-url https://mirrors.aliyun.com/pypi/simple/ \
   --index-strategy unsafe-best-match
-uv pip install -r requirements.txt -i https://mirrors.aliyun.com/pypi/simple/
+uv pip install -e ".[train,report,export,test]" -i https://mirrors.aliyun.com/pypi/simple/
 ```
 
 ## 验收
@@ -45,7 +45,7 @@ python -c "import torch,torchvision;print(torch.__version__, torchvision.__versi
 | 包 | 版本 | 用途 |
 |---|---|---|
 | onnx | 1.23.2 | 导出和检查 ONNX 模型 |
-| onnxruntime | 1.23.2 | 在 CPU 上推理 ONNX 模型（`predict.py --backend onnx`） |
+| onnxruntime | 1.23.2 | 在 CPU 上推理 ONNX 模型（`traffic predict --backend onnx`） |
 
 随它们一起装入的依赖：protobuf 7.36.2、flatbuffers 25.12.19、coloredlogs 15.0.1、humanfriendly 10.1、ml-dtypes 0.7.0。numpy 保持 2.2.6，没有被升级。
 
@@ -64,7 +64,7 @@ uv pip install onnx onnxruntime -i https://mirrors.aliyun.com/pypi/simple/
 
 ```bash
 source ~/envs/ai-traffic/bin/activate
-python -m traffic.serving.web_demo
+traffic web
 ```
 
 终端显示「演示已就绪」后，在浏览器打开 `http://127.0.0.1:8000`。选择一张以单个交通标志为主体的 JPG、PNG 或 WebP（最大 10 MB），也可以在页面上按 `Ctrl+V`（Mac 上按 `⌘+V`）粘贴图片。预览后点击「开始识别」。三行结果来自 SimpleCNN、ResNet-18 和 VGG11-BN 对同一张图的 CPU 推理。展开每行可见第 2、3 名，展开「模型信息」可见训练配置。

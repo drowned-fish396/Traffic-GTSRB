@@ -1,7 +1,7 @@
-from traffic.gtsrb import NUM_CLASSES, IMAGE_SIZE, IMAGE_CHANNELS
 import torch.nn as nn
 import torchvision
 
+from traffic.gtsrb import NUM_CLASSES
 from traffic.models.factory import register_model
 
 

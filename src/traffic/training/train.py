@@ -23,7 +23,7 @@ from traffic.config import CKPT_DIR, EXPERIMENTS_DIR
 from traffic.data.augment import augment
 from traffic.data.dataset import load_split, normalizer
 from traffic.evaluation.metrics import compute_metrics, evaluate_split
-from traffic.experiments.config import available_models, load_matrix, make_run
+from traffic.experiments.config import available_models, load_matrix, make_run, read_config
 from traffic.experiments.protocol import frozen_protocol
 from traffic.models import build_model, count_params, get_spec, model_names
 from traffic.training.optimizers import OPTIMIZERS, make_optimizer
@@ -80,8 +80,16 @@ def parse_args(argv=None):
     defaults = {}
     if known.model in available_models():
         runs, _ = load_matrix(known.model)
-        first = runs.get(known.exp_id, next(iter(runs.values())))
-        defaults = {**first.model_params, "optimizer": first.optimizer, "lr": first.lr, "seed": first.seed}
+        if known.exp_id in runs:
+            selected = runs[known.exp_id]
+            defaults = {
+                **selected.model_params,
+                "optimizer": selected.optimizer,
+                "lr": selected.lr,
+                "seed": selected.seed,
+            }
+        else:
+            defaults = read_config(known.model).get("defaults", {})
     return build_parser(known.model, defaults).parse_args(argv)
 
 
@@ -214,7 +222,3 @@ def train(run, proto, device=None, smoke_dir=None):
     print(
         f"[{run.exp_id}] wrote {out_json}  best epoch {best_epoch}  val acc {best_acc:.4f}  total {total_sec:.0f}s"
     )
-
-
-if __name__ == "__main__":
-    main()

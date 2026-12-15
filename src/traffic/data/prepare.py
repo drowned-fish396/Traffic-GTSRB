@@ -195,7 +195,3 @@ def main(argv=None):
 
     draw_samples(x_tv, y_tv, val_mask, ROOT / "docs" / "figures" / "samples.png")
     print("wrote docs/figures/samples.png")
-
-
-if __name__ == "__main__":
-    main()

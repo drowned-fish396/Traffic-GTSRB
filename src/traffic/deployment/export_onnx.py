@@ -38,6 +38,7 @@ def main():
     norm = normalizer(proto, cpu)
     x = norm(x_val.float() / 255.0).numpy()
     y = y_val.numpy()
+    (MODELS / "onnx_check.json").unlink(missing_ok=True)
     result, failed = {}, []
     for name in model_names():
         meta = json.loads((MODELS / f"{name}.json").read_text())
@@ -118,7 +119,3 @@ def main():
     if failed:
         sys.exit(f"ONNX check FAILED for {failed}; thresholds are not relaxed")
     print("all models passed; wrote models/onnx_check.json")
-
-
-if __name__ == "__main__":
-    main()

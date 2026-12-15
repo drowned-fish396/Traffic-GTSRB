@@ -51,7 +51,3 @@ def evaluate(run, guard, dev):
     }
     out = guard.record(result)
     print(f"wrote {out}; test accuracy {result['metrics']['accuracy']:.4f}")
-
-
-if __name__ == "__main__":
-    main()

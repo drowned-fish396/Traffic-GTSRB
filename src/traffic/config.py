@@ -8,7 +8,8 @@ The data cache location is resolved in this order:
 import os
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+from traffic import ROOT
+
 PATHS_CONFIG = ROOT / "configs" / "paths.yaml"
 DEFAULT_CACHE_DIR = Path.home() / "ai-traffic-cache"
 

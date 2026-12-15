@@ -1,6 +1,6 @@
-from traffic.gtsrb import NUM_CLASSES, IMAGE_SIZE, IMAGE_CHANNELS
 import torch.nn as nn
 
+from traffic.gtsrb import IMAGE_CHANNELS, IMAGE_SIZE, NUM_CLASSES
 from traffic.models.activations import ACTIVATIONS
 from traffic.models.factory import Param, register_model
 

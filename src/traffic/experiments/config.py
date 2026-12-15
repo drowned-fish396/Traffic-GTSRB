@@ -91,7 +91,7 @@ def make_run(model, eid, cid, seed, settings, repeat=False):
     cfg = settings.copy()
     opt = cfg.pop("optimizer", None)
     lr = cfg.pop("lr", None)
-    if opt not in OPTIMIZERS:
+    if not isinstance(opt, str) or opt not in OPTIMIZERS:
         raise ValueError(f"{eid}: unknown optimizer {opt}")
     if type(lr) not in (int, float) or not math.isfinite(lr) or lr <= 0:
         raise ValueError(f"{eid}: invalid lr")
@@ -104,8 +104,12 @@ def make_run(model, eid, cid, seed, settings, repeat=False):
     return ExperimentConfig(model, eid, cid, seed, opt, lr, cfg, repeat)
 
 
-def load_matrix(model, configs_dir=CONFIGS_DIR):
-    raw = yaml.load((Path(configs_dir) / f"{model}.yaml").read_text(), Loader=UniqueKeys)
+def read_config(model, configs_dir=CONFIGS_DIR):
+    path = Path(configs_dir) / f"{model}.yaml"
+    try:
+        raw = yaml.load(path.read_text(), Loader=UniqueKeys)
+    except yaml.YAMLError as exc:
+        raise ValueError(f"{path}: {exc}") from exc
     allowed = {
         "model",
         "seeds",
@@ -120,6 +124,13 @@ def load_matrix(model, configs_dir=CONFIGS_DIR):
     defaults = raw.get("defaults", {})
     if not isinstance(configs, dict) or not configs or not isinstance(defaults, dict):
         raise ValueError(f"{model}: invalid experiments/defaults")
+    return raw
+
+
+def load_matrix(model, configs_dir=CONFIGS_DIR):
+    raw = read_config(model, configs_dir)
+    configs = raw["experiments"]
+    defaults = raw.get("defaults", {})
     # Explicit seed per run preserves legacy IDs (S00, F1, F2).
     legacy = "seed" in defaults and "seeds" not in raw
     seeds = raw.get("seeds", [0, 1, 2])

@@ -32,7 +32,7 @@ def load_split(split, device, cache_dir=None):
 
 
 def load_test_unguarded(device, cache_dir=None):
-    """The test set. Call only from traffic.evaluation.test_guard (tests/test_test_guard.py enforces this)."""
+    """The test set. Call only from traffic.evaluation.test_guard (tests/unit/test_guard.py enforces this)."""
     z = np.load(Path(cache_dir or CACHE_DIR) / "gtsrb32.npz")
     return _images(z["x_test"], device), _to_tensor(z["y_test"], device)
 

@@ -7,7 +7,6 @@ Adding a network is one new file in traffic/models/; nothing else needs to chang
 """
 from dataclasses import dataclass, field
 
-
 from traffic.registry import Registry
 
 MODELS = Registry("model")

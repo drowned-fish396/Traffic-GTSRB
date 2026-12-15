@@ -7,9 +7,7 @@ from traffic.experiments.config import available_models, load_matrix
 from traffic.experiments.protocol import frozen_protocol
 
 
-@pytest.mark.parametrize(
-    "model,count", [("simplecnn", 14), ("resnet18", 21), ("vgg11bn", 18)]
-)
+@pytest.mark.parametrize("model,count", [("simplecnn", 14), ("resnet18", 21), ("vgg11bn", 18)])
 def test_matrix_matches_recorded_runs(model, count):
     runs, _ = load_matrix(model)
     assert len(runs) == count
@@ -62,3 +60,12 @@ def test_existing_results_are_skipped(capsys):
 
     main(["--model", "vgg11bn", "--dry-run", "--only", "V04_s2"])
     assert "skip V04_s2: result exists" in capsys.readouterr().out
+
+
+def test_defaults_expand_three_seeds(tmp_path):
+    (tmp_path / "resnet18.yaml").write_text(
+        "model: resnet18\ndefaults: {optimizer: adam, lr: 0.001, stem: cifar}\nexperiments: {A: {}, B: {stem: orig}}"
+    )
+    runs, ids = load_matrix("resnet18", tmp_path)
+    assert ids == ["A_s0", "A_s1", "A_s2", "B_s0", "B_s1", "B_s2"]
+    assert runs["B_s1"].model_params == {"stem": "orig"}

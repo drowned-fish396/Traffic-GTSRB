@@ -10,7 +10,7 @@ from traffic.data.dataset import load_test_unguarded
 TEST_LOG = EXPERIMENTS_DIR / "test_log.jsonl"
 
 
-class TestSetRefused(Exception):
+class TestSetRefused(ValueError):
     """The guard does not allow this test evaluation."""
 
     __test__ = False  # not a pytest class
