@@ -2,7 +2,7 @@ import json
 
 import pytest
 import torch
-import torch.nn as nn
+from torch import nn
 
 from traffic.config import ROOT
 from traffic.models import build_model, count_params, get_spec, model_names, register_model

@@ -19,3 +19,6 @@ include = ["traffic*"]
 testpaths = ["tests"]
 addopts = "-m 'not data'"
 markers = ["data: requires the GTSRB dataset and prepared cache"]
+
+[tool.ruff]
+line-length = 110

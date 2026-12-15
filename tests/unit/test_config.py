@@ -2,7 +2,6 @@
 from traffic import config
 
 
-
 def test_root_is_repo_root():
     assert (config.ROOT / "pyproject.toml").exists()
     assert config.SPLIT_CSV == config.ROOT / "experiments" / "split.csv"

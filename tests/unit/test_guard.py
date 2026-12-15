@@ -27,17 +27,13 @@ def test_unfrozen_protocol_refused(tmp_path):
         guard(tmp_path, proto={"frozen": False}).check()
 
 
-def test_selection_required_for_resnet18(tmp_path):
-    write_exp(tmp_path / "exp")
-    with pytest.raises(TestSetRefused, match="selection.json"):
-        guard(tmp_path, model="resnet18").check()
-    (tmp_path / "exp" / "selection.json").write_text("{}")
-    assert guard(tmp_path, model="resnet18").check()["exp_id"] == "E1"
-
-
-def test_selection_not_required_for_simplecnn(tmp_path):
-    write_exp(tmp_path / "exp")
-    assert guard(tmp_path).check()["seed"] == 0
+def test_failed_check_does_not_authorize_loading(tmp_path):
+    write_exp(tmp_path / "exp", subset=12)
+    g = guard(tmp_path)
+    with pytest.raises(TestSetRefused):
+        g.check()
+    with pytest.raises(TestSetRefused, match="check"):
+        g.load("cpu")
 
 
 def test_diverged_or_missing_checkpoint_refused(tmp_path):
