@@ -1,27 +1,17 @@
 model: vgg11bn
-report:
-  order: 3
-  color: '#54a24b'
-  structure: '-'
-  hp_text: '{optimizer_label}（动量 0.9），学习率 {lr:g}，权重衰减 {wd:g}'
-  title: VGG11-BN
-  ylim:
-  - 98.8
-  - 100.2
 seeds:
 - 0
 - 1
 - 2
+defaults:
+  optimizer: adam
+  lr: 0.001
 experiments:
-  V00:
-    optimizer: adam
-    lr: 0.001
+  V00: {}
   V01:
-    optimizer: adam
     lr: 0.0003
   V02:
     optimizer: adamw
-    lr: 0.001
   V03:
     optimizer: adamw
     lr: 0.0003

@@ -1,4 +1,5 @@
 """Frozen training protocol (configs/protocol.yaml) and its sha256 check."""
+
 import hashlib
 from pathlib import Path
 
@@ -9,8 +10,22 @@ from traffic.gtsrb import IMAGE_SIZE
 
 PROTOCOL = ROOT / "configs" / "protocol.yaml"
 FROZEN_HASHES = EXPERIMENTS_DIR / "frozen_hashes.txt"
-REQUIRED = ("frozen", "input", "normalize", "split", "augmentation", "loss", "batch_size", "lr_schedule",
-            "precision", "weight_decay", "epochs", "model_selection", "seeds", "reproducibility")
+REQUIRED = (
+    "frozen",
+    "input",
+    "normalize",
+    "split",
+    "augmentation",
+    "loss",
+    "batch_size",
+    "lr_schedule",
+    "precision",
+    "weight_decay",
+    "epochs",
+    "model_selection",
+    "seeds",
+    "reproducibility",
+)
 
 
 def load_protocol(path=PROTOCOL):
@@ -37,7 +52,9 @@ def write_frozen_hashes(path=FROZEN_HASHES):
 
 def verify_frozen_hashes(path=FROZEN_HASHES):
     """Return the names of frozen files whose sha256 no longer matches the recorded value."""
-    recorded = dict(reversed(line.split(None, 1)) for line in Path(path).read_text().splitlines() if line.strip())
+    recorded = dict(
+        reversed(line.split(None, 1)) for line in Path(path).read_text().splitlines() if line.strip()
+    )
     recorded = {name.strip(): digest for name, digest in recorded.items()}
     return [name for name, p in frozen_files().items() if recorded.get(name) != sha256(p)]
 

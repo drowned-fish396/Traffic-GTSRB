@@ -1,18 +1,4 @@
-selection_required: false
 model: simplecnn
-report:
-  order: 1
-  color: '#f58518'
-  seed_repeats:
-    F1: S00
-    F2: S00
-  best_config: S00
-  structure: 宽度 {width_mult:g}，{blocks} 块
-  hp_text: Adam，学习率 {lr:g}，权重衰减 {wd:g}，ReLU，宽度 1.0，3 个卷积块
-  optimizer_figure:
-    adam: S00
-    adamw: S04
-    sgd: S03
 defaults:
   optimizer: adam
   lr: 0.001
@@ -59,3 +45,6 @@ default_run:
 - S08
 - S09
 - S10
+seed_repeats:
+  F1: S00
+  F2: S00

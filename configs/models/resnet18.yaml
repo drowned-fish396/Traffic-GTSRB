@@ -1,45 +1,26 @@
 model: resnet18
-report:
-  order: 2
-  color: '#4c78a8'
-  structure: 首层 {stem}
-  hp_text: '{structure}，{optimizer}，学习率 {lr:g}，权重衰减 {wd:g}'
-  exclude_from_optimizer_plots:
-  - R00
-  title: ResNet18 (cifar stem)
-  ylim:
-  - 98.8
-  - 100.2
 seeds:
 - 0
 - 1
 - 2
+defaults:
+  stem: cifar
+  optimizer: adam
+  lr: 0.001
 experiments:
   R00:
     stem: orig
-    optimizer: adam
-    lr: 0.001
-  R01:
-    stem: cifar
-    optimizer: adam
-    lr: 0.001
+  R01: {}
   R02:
-    stem: cifar
-    optimizer: adam
     lr: 0.0003
   R03:
-    stem: cifar
     optimizer: adamw
-    lr: 0.001
   R04:
-    stem: cifar
     optimizer: adamw
     lr: 0.0003
   R05:
-    stem: cifar
     optimizer: sgd
     lr: 0.05
   R06:
-    stem: cifar
     optimizer: sgd
     lr: 0.01
