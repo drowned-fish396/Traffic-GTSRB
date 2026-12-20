@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GTSRB 交通标志识别 | 课程实践报告</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#16324a;background:#f6f8fa;font:19px/1.65 system-ui,sans-serif}
+main,nav div{width:min(1120px,94%);margin:auto}nav{position:sticky;top:0;background:#102b41;z-index:2}
+nav div{display:flex;gap:1.5em;overflow:auto;white-space:nowrap;padding:13px 0}
+a{color:#006859;text-underline-offset:5px}nav a{color:white;text-decoration:none;font-weight:600}
+nav a:hover,nav a:focus{color:#72ead5}section{scroll-margin-top:72px;padding:24px 0 44px;border-bottom:2px solid #dce5eb}
+h1,h2{font-size:1.85em;line-height:1.25;margin:12px 0}h3{margin:22px 0 6px}p{margin:10px 0}
+b,summary{color:#006859}summary{cursor:pointer;font-weight:bold;padding:12px 0}
+strong{color:#a04317}aside{background:#e1f3ee;border-left:5px solid #087d72;padding:14px 20px;margin:18px 0}
+table{border-collapse:collapse;background:white;width:100%;font-variant-numeric:tabular-nums}
+td,th{padding:10px 14px;text-align:left;border-bottom:1px solid #dae4eb}th{background:#20435b;color:white}
+tr:nth-child(even){background:#edf3f7}figure{margin:16px 0;text-align:center}
+img{max-width:100%;max-height:62vh;vertical-align:middle}figcaption,small{font-size:.86em;color:#466178}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:center}
+code{display:block;background:#16324a;color:white;padding:12px;overflow:auto}
+@media(max-width:820px){body{font-size:16px}.cols{display:block}section{overflow:auto}}
+@media print{nav{display:none}section{break-before:page}section:first-child{break-before:auto}figure,tr{break-inside:avoid}}
+</style>
+<nav><div><a href="#data">01 数据</a><a href="#net">02 网络</a><a href="#hp">03 调参</a><a href="#train">04 训练</a><a href="#change">05 改造</a><a href="#result">06 对比与预测</a><a href="GTSRB.xlsx">Excel ↗</a></div></nav>
+<main>
+<section id="data">
+<b>人工智能基础 · 课程实践　/　01　数据与任务</b>
+<h1>GTSRB 交通标志识别</h1>
+<p>给定以单个标志为主体的图像，预测 43 类中的一类。统一输入与训练条件，从头训练 <b>SimpleCNN、ResNet18、VGG11-BN</b>，按验证集选模型，在官方测试集上比较表现。</p>
+<aside>原选题 A 为中国交通标志分类。首轮验证集 602 张中有 <strong>503 张</strong>与训练文件字节相同。我们另行探索了 C 十二生肖分类的预训练微调。本次聚焦 B 德国交通标志，考察模型遇到新拍摄轨迹时还能否认对。</aside>
+<table><tr><th>总量</th><th>训练 · 更新权重</th><th>验证 · 选轮次和配置</th><th>官方测试 · 报告表现</th></tr>
+<tr><td>51,839 张</td><td>31,380 张</td><td>7,829 张</td><td>12,630 张</td></tr></table>
+<p>官方训练部分 39,209 张，按类别和轨迹分组。每类内打乱轨迹后抽约 20% 作验证，1,307 条轨迹中取 261 条，同一轨迹的连续帧留在同一侧。</p>
+<details><summary>展开 43 类名称与逐类样本量　/　编号 0–42</summary>
+<table><tr><th>编号</th><th>类别</th><th>训练</th><th>验证</th><th>测试</th><th>合计</th></tr>
+<tr><td>0</td><td>限速 20 km/h</td><td>180</td><td>30</td><td>60</td><td>270</td></tr>
+<tr><td>1</td><td>限速 30 km/h</td><td>1770</td><td>450</td><td>720</td><td>2940</td></tr>
+<tr><td>2</td><td>限速 50 km/h</td><td>1800</td><td>450</td><td>750</td><td>3000</td></tr>
+<tr><td>3</td><td>限速 60 km/h</td><td>1140</td><td>270</td><td>450</td><td>1860</td></tr>
+<tr><td>4</td><td>限速 70 km/h</td><td>1590</td><td>390</td><td>660</td><td>2640</td></tr>
+<tr><td>5</td><td>限速 80 km/h</td><td>1500</td><td>360</td><td>630</td><td>2490</td></tr>
+<tr><td>6</td><td>解除限速 80 km/h</td><td>330</td><td>90</td><td>150</td><td>570</td></tr>
+<tr><td>7</td><td>限速 100 km/h</td><td>1140</td><td>300</td><td>450</td><td>1890</td></tr>
+<tr><td>8</td><td>限速 120 km/h</td><td>1140</td><td>270</td><td>450</td><td>1860</td></tr>
+<tr><td>9</td><td>禁止超车</td><td>1170</td><td>300</td><td>480</td><td>1950</td></tr>
+<tr><td>10</td><td>3.5 吨以上车辆禁止超车</td><td>1620</td><td>390</td><td>660</td><td>2670</td></tr>
+<tr><td>11</td><td>下一路口优先通行</td><td>1050</td><td>270</td><td>420</td><td>1740</td></tr>
+<tr><td>12</td><td>优先道路</td><td>1680</td><td>420</td><td>690</td><td>2790</td></tr>
+<tr><td>13</td><td>让行</td><td>1740</td><td>420</td><td>720</td><td>2880</td></tr>
+<tr><td>14</td><td>停车</td><td>630</td><td>150</td><td>270</td><td>1050</td></tr>
+<tr><td>15</td><td>禁止车辆通行</td><td>510</td><td>120</td><td>210</td><td>840</td></tr>
+<tr><td>16</td><td>禁止 3.5 吨以上车辆通行</td><td>330</td><td>90</td><td>150</td><td>570</td></tr>
+<tr><td>17</td><td>禁止驶入</td><td>900</td><td>210</td><td>360</td><td>1470</td></tr>
+<tr><td>18</td><td>注意危险</td><td>960</td><td>240</td><td>390</td><td>1590</td></tr>
+<tr><td>19</td><td>向左急弯</td><td>180</td><td>30</td><td>60</td><td>270</td></tr>
+<tr><td>20</td><td>向右急弯</td><td>300</td><td>60</td><td>90</td><td>450</td></tr>
+<tr><td>21</td><td>连续弯路</td><td>270</td><td>60</td><td>90</td><td>420</td></tr>
+<tr><td>22</td><td>路面颠簸</td><td>300</td><td>90</td><td>120</td><td>510</td></tr>
+<tr><td>23</td><td>路面湿滑</td><td>420</td><td>90</td><td>150</td><td>660</td></tr>
+<tr><td>24</td><td>右侧变窄</td><td>210</td><td>60</td><td>90</td><td>360</td></tr>
+<tr><td>25</td><td>道路施工</td><td>1200</td><td>300</td><td>480</td><td>1980</td></tr>
+<tr><td>26</td><td>交通信号灯</td><td>480</td><td>120</td><td>180</td><td>780</td></tr>
+<tr><td>27</td><td>行人</td><td>180</td><td>60</td><td>60</td><td>300</td></tr>
+<tr><td>28</td><td>注意儿童</td><td>420</td><td>120</td><td>150</td><td>690</td></tr>
+<tr><td>29</td><td>注意自行车</td><td>210</td><td>60</td><td>90</td><td>360</td></tr>
+<tr><td>30</td><td>注意冰雪</td><td>360</td><td>90</td><td>150</td><td>600</td></tr>
+<tr><td>31</td><td>注意野生动物</td><td>630</td><td>150</td><td>270</td><td>1050</td></tr>
+<tr><td>32</td><td>解除所有限速和禁止超车</td><td>180</td><td>60</td><td>60</td><td>300</td></tr>
+<tr><td>33</td><td>前方右转</td><td>540</td><td>149</td><td>210</td><td>899</td></tr>
+<tr><td>34</td><td>前方左转</td><td>330</td><td>90</td><td>120</td><td>540</td></tr>
+<tr><td>35</td><td>只准直行</td><td>960</td><td>240</td><td>390</td><td>1590</td></tr>
+<tr><td>36</td><td>直行或右转</td><td>300</td><td>90</td><td>120</td><td>510</td></tr>
+<tr><td>37</td><td>直行或左转</td><td>180</td><td>30</td><td>60</td><td>270</td></tr>
+<tr><td>38</td><td>靠右行驶</td><td>1650</td><td>420</td><td>690</td><td>2760</td></tr>
+<tr><td>39</td><td>靠左行驶</td><td>240</td><td>60</td><td>90</td><td>390</td></tr>
+<tr><td>40</td><td>环岛行驶</td><td>300</td><td>60</td><td>90</td><td>450</td></tr>
+<tr><td>41</td><td>解除禁止超车</td><td>180</td><td>60</td><td>60</td><td>300</td></tr>
+<tr><td>42</td><td>解除 3.5 吨以上车辆禁止超车</td><td>180</td><td>60</td><td>90</td><td>330</td></tr>
+<tr><th colspan="2">合计</th><th>31,380</th><th>7,829</th><th>12,630</th><th>51,839</th></tr></table></details>
+<figure><img src="../figures/samples.png" alt="43 类标志训练样本"><figcaption>各类训练样本 · 同为红圈的限速标志，区别可能只在数字的一笔。</figcaption></figure>
+</section>
+<section id="net"><b>02　网络结构</b><h2>从 32 × 32 像素到 43 个类别分数</h2>
+<p>实例取各家入选配置。卷积后用批归一化和 ReLU。通道数表示该层卷积核的个数。</p>
+<table><tr><th>模型</th><th>卷积层与输出通道</th><th>池化</th><th>全连接层</th></tr>
+<tr><td>SimpleCNN<br>S00</td><td>3 层 3×3<br>32 → 64 → 128</td><td>每块 2×2 最大池化<br>共 3 次</td><td>2048 → 256 → 43</td></tr>
+<tr><td>ResNet18<br>R01</td><td>首层 3×3，64 通道。四阶段各 4 层 3×3<br>64 → 128 → 256 → 512<br>另有 3 个 1×1 捷径投影</td><td>末端全局平均池化</td><td>512 → 43</td></tr>
+<tr><td>VGG11-BN<br>V04</td><td>8 层 3×3<br>64、128、256×2、512×4</td><td>第 1、2、4、6、8 层后<br>2×2 最大池化</td><td>512 → 256 → 43</td></tr></table>
+<aside>SimpleCNN 的特征尺寸　3×32×32 → 32×16×16 → 64×8×8 → 128×4×4 → 展平为 2,048。它和 VGG 的隐藏全连接层后均使用 ReLU 和 Dropout 0.5。</aside>
+<p>残差块将主分支输出与捷径相加。ResNet18 按主路径数为 17 层卷积加 1 层全连接，按实现统计共 20 个卷积模块。</p>
+<p>输出层有 43 个神经元。训练用无类别权重的交叉熵，直接接收原始分数。推理用 Softmax 转为类别分布。</p>
+</section>
+<section id="hp"><b>03　超参数实验</b><h2>同一个小网络，学习率能改变多少结果？</h2>
+<p>统一 20 轮、批量 128、余弦退火到 0。三组优化方案分别为 Adam（衰减 0）、AdamW（0.01）、SGD（0.0005，动量 0.9）。</p>
+<figure><img src="../figures/simplecnn_factors.png" alt="SimpleCNN 各因素对验证准确率的影响"><figcaption>SimpleCNN · 固定种子 0，纵轴为验证准确率，橙色为 S00 基线。</figcaption></figure>
+<table><tr><th>Adam 初始学习率</th><th>0.0001 · S02</th><th>0.001 · S00</th><th>0.01 · S01</th></tr><tr><td>种子 0 验证准确率</td><td>98.12%</td><td>99.49%</td><td><strong>90.38%</strong></td></tr></table>
+<p>另试 LeakyReLU、GELU，宽度 0.5 / 1 / 2 倍，深度 2 / 3 / 4 块。ResNet18 和 VGG 还比较 Adam、AdamW 的 0.001 / 0.0003 以及 SGD 的 0.05 / 0.01。</p>
+<aside>12 + 7 + 6 = 25 个配置编号。S11 重复 S00。SimpleCNN 初筛用种子 0，S00 与 S04 均答对 7,789 张，按规则保留基线。补跑后 S00 三种子均值为 99.39%。</aside>
+</section>
+<section id="train"><b>04　训练过程与耗时</b><h2>跑完 20 轮，保留哪一轮？</h2>
+<p>标注框裁剪 → 双线性缩放 → 仅训练时平移 ±3 像素、旋转 ±10°、亮度和对比度 0.8–1.2 倍 → 用训练集统计量标准化 → 前向、交叉熵、反向更新 → 每轮验证，最高准确率并列取最早。</p>
+<figure><img src="../figures/resnet18_curves.png" alt="R01 三种子损失与准确率曲线"><figcaption>R01 三次训练。单看交付的 R01_s1，验证准确率第 1 轮 93.06%，第 10 轮 99.32%，第 17 轮 99.90%，第 20 轮 99.89%。</figcaption></figure>
+<table><tr><th>RTX 4060 Laptop</th><th>正式训练次数</th><th>全配置累计</th><th>入选配置单次均时</th></tr>
+<tr><td>SimpleCNN</td><td>14</td><td>370.9 秒</td><td>26.3 秒</td></tr>
+<tr><td>ResNet18</td><td>21</td><td>3,877.8 秒</td><td>199.8 秒</td></tr>
+<tr><td>VGG11-BN</td><td>18</td><td>1,637.4 秒</td><td>79.5 秒</td></tr></table>
+<p>53 次合计约 98.1 分钟，按各次日志相加，另一次 30 轮试跑单列。</p>
+</section>
+<section id="change"><b>05　结构改造</b><h2>第一步就把 32 × 32 缩到 8 × 8，会怎样？</h2>
+<div class="cols"><div>
+<h3>R00　原始入口</h3><p>7×7 卷积，步长 2 → 16×16<br>3×3 最大池化，步长 2 → 8×8</p>
+<h3>R01　小图入口</h3><p>3×3 卷积，步长 1，去掉首个池化 → 32×32。进入残差块时空间位置数为原来的 16 倍。</p>
+<p>固定 Adam、0.001、相同三种子。两个入口操作一起改变，无法分开归因。</p></div>
+<figure><img src="../figures/resnet18_stem.png" alt="原始入口与小图入口验证准确率"></figure></div>
+<aside>验证准确率均值从 98.67% 到 99.83%，提高约 <strong>1.16 个百分点</strong>。单次训练均时从 103.3 秒增至 199.8 秒。</aside>
+<p>另外两项结构尝试　VGG11-BN 保留卷积部分，换为 512 → 256 → 43 的分类头。SimpleCNN 减到两块后展平维度增至 4,096，参数反而从 62.9 万增至 107.9 万。</p>
+</section>
+<section id="result"><b>06　结果与现场预测</b><h2>三种网络，如何选择默认模型？</h2>
+<p>按验证准确率均值选，距最高值 0.1 个百分点以内优先选参数更少者。只有 R01 进入候选。下表测试指标取三个种子均值，± 为准确率样本标准差，P、R、F1 对 43 类等权平均。</p>
+<table><tr><th>模型</th><th>参数量</th><th>验证 Acc</th><th>测试 Acc</th><th>Precision</th><th>Recall</th><th>F1</th></tr>
+<tr><td>SimpleCNN · S00</td><td>0.63 M</td><td>99.39%</td><td>98.87% ± 0.20</td><td>98.52%</td><td>98.42%</td><td>98.42%</td></tr>
+<tr><td><b>ResNet18 · R01</b></td><td>11.19 M</td><td>99.83%</td><td><b>99.04% ± 0.22</b></td><td>98.54%</td><td>98.28%</td><td>98.36%</td></tr>
+<tr><td>VGG11-BN · V04</td><td>9.37 M</td><td>99.45%</td><td>98.61% ± 0.15</td><td>97.34%</td><td>98.02%</td><td>97.58%</td></tr></table>
+<aside>R01 的测试准确率均值比 S00 高约 0.17 个百分点，S00 的宏召回率略高且模型更小。三次重复不足以断言稳定排名。现场默认权重 R01_s1 的单次测试准确率为 98.80%。</aside>
+<h3><a href="http://127.0.0.1:8000/" target="_blank" rel="noopener">打开本机识别程序 ↗</a></h3>
+<p>上传或粘贴一张图片，点击“开始识别”。整图缩放，不自动定位。即使输入不属于 43 类，模型仍会给出首选类别。</p>
+<figure><img src="../figures/compare_cost.png" alt="测试准确率与参数量、训练成本的关系"><figcaption>点为均值，误差线为样本标准差。右图横轴为每轮耗时。</figcaption></figure>
+<details><summary>外部照片对照 · 查看分歧与误判</summary>
+<p>14 张外部图采用人工目视标签，仅供定性观察。第 11 张的参考类别为 32，两个模型选了 41。第 12 张参考类别为 41，三个模型都未命中。</p>
+<figure><img src="../../demo/11_32.png" alt="类别32" width="210">　<img src="../../demo/12_41.png" alt="类别41" width="210"></figure></details>
+</section>
+<p><small>数据来源　docs/dataset.md · docs/model/*/results*.csv · experiments/selection.json · docs/figures/ · <a href="GTSRB.xlsx">下载实验工作簿</a></small></p>
+</main></html>

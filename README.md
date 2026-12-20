@@ -2,6 +2,8 @@
 
 在 GTSRB（德国交通标志，43 类）上从头训练并对比三个卷积网络，并提供命令行和网页两种预测方式。
 
+[答辩电脑安装指南](#答辩电脑安装指南) · [六人答辩手册](docs/defense/README.md) · [离线报告（本地浏览器打开）](docs/defense/index.html) · [实验 Excel](docs/defense/GTSRB.xlsx) · [分段讲稿](docs/defense/script.md)
+
 ## 做了什么
 
 - 按"类别 + 轨迹"划分训练集和验证集（同一轨迹的帧不跨集），预处理和训练协议冻结后不再改动。
@@ -21,32 +23,57 @@
 
 三者的差距与标准差同量级，不能据此排名。默认模型 ResNet18 是按验证集规则选出的。完整表格和取舍分析见 [`docs/comparison.md`](docs/comparison.md)。
 
-## 快速开始：使用已交付模型
+## 答辩电脑安装指南
 
-在仓库根目录用 Python 3.10 创建环境（已有环境可跳过第一行）。使用可编辑安装，因为配置、数据和权重位于源码仓库内。无需下载训练集即可对外部图片预测。
+**只做现场预测，准备 64 位 Python 3.11 和浏览器即可。** 推理使用 ONNX Runtime 和 CPU，无需 GPU、CUDA、PyTorch、训练集或重新训练。查看现成的 Excel 用 Excel 或 WPS 即可。
 
-```bash
-uv venv ~/envs/ai-traffic --python 3.10
-source ~/envs/ai-traffic/bin/activate
-uv pip install -e .
-traffic --help
-traffic predict demo/14_41.png --model all
+### 1. 提前把项目放到答辩电脑
+
+1. 将完整项目复制到答辩电脑并解压，或从包含答辩材料的版本克隆。保留 `models/` 下的三个 `.onnx` 文件及配套 JSON、`src/`、`demo/` 和整个 `docs/`。不要复制别人电脑上的 `.venv`，在目标电脑上重新创建。
+2. 安装 [Python 3.11](https://www.python.org/downloads/)。Windows 安装时保留 Python Launcher，并勾选将 Python 加入 PATH 的选项。Linux 若提示缺少 venv，先安装发行版对应的 Python 3.11 venv 包。
+3. 在解压后的项目根目录打开终端，确认能看到 `pyproject.toml`。Windows 可在文件夹空白处右键选择“在终端中打开”。**首次安装需要联网**，请在答辩前完成。以下命令按系统选一组，逐行执行，无需激活环境。
+
+### 2. 安装并测试一张图片
+
+**Windows（PowerShell 或 CMD）**
+
+```powershell
+py -3.11 --version
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e .
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe -m traffic predict demo/14_41.png --model all
 ```
 
-`python -m traffic` 与 `traffic` 等价。默认使用 ONNX Runtime CPU；`--backend torch` 要另装 PyTorch 和 torchvision。省略 `--model` 时加载 `models/manifest.json` 指定的默认模型。
-
-对 `dataset/GTSRB/` 下 CSV 中列出的图片会按标注裁剪；外部图片取整张图，可以用 `--roi X1 Y1 X2 Y2` 指定范围（含右下角）。
-
-## 用网页验收任意图片
-
-在项目根目录运行（先激活环境）：
+**macOS / Linux**
 
 ```bash
-source ~/envs/ai-traffic/bin/activate
-traffic web
+python3.11 --version
+python3.11 -m venv .venv
+.venv/bin/python -m pip install -e .
+.venv/bin/python -m pip check
+.venv/bin/python -m traffic predict demo/14_41.png --model all
 ```
 
-看到"演示已就绪"后，在浏览器打开 <http://127.0.0.1:8000>。按 Ctrl+C 停止。
+安装命令末尾的 `.` 表示当前项目。看到 `No broken requirements found.`，且三个模型的 `#1` 都是 `class 41 解除禁止超车`，就通过了单图自检。可将图片路径替换为任意本地图片，路径含空格时加双引号。
+
+### 3. 答辩当天启动网页
+
+在同一个项目根目录打开终端，**当天只需执行对应系统的这一条命令**。安装完成后可断网运行。
+
+**Windows**
+
+```powershell
+.\.venv\Scripts\python.exe -m traffic web
+```
+
+**macOS / Linux**
+
+```bash
+.venv/bin/python -m traffic web
+```
+
+看到“演示已就绪”后，保持终端运行，在浏览器打开 <http://127.0.0.1:8000/>。另开标签页打开本地 [答辩报告](docs/defense/index.html)，第 06 节可直接跳转到识别程序。提前断网试传一张图片，确认能出结果。答辩结束回到终端按 Ctrl+C 停止服务。
 
 1. 选择图片（JPG、PNG、WebP，最大 10 MB），或直接 Ctrl+V 粘贴。
 2. 点击"开始识别"。
@@ -55,7 +82,21 @@ traffic web
 注意：
 - 网页把整张图直接缩放到 32×32，不检测标志。上传前先裁出以标志为主体的图。
 - 模型对任何输入都会在 43 类里给出一个答案，包括不是交通标志的图。置信度高不代表这是 GTSRB 里的标志。
-- 服务只监听本机（127.0.0.1）。WSL2 里通常可以从 Windows 浏览器访问，本项目没有在其他环境验证。
+- 服务只监听本机（127.0.0.1）。请在运行程序的电脑上打开网页。
+
+### 常见问题
+
+| 现象 | 处理方法 |
+|---|---|
+| Windows 找不到 `py` | 重新打开终端，执行 `python --version`。如果显示 3.11.x，可用 `python` 替换上面的 `py -3.11` |
+| 找不到 `pyproject.toml` 或图片 | 确认终端位于项目根目录，避免停在外层解压目录或 `docs/` 中 |
+| 安装时报 `No matching distribution found` | 核对 Python 版本、系统架构和网络。使用 64 位 Python 3.11，在虚拟环境内先执行 `-m pip install --upgrade pip`（前面加对应系统的虚拟环境 Python 路径），再重试安装 |
+| Windows 加载 ONNX Runtime 时提示 DLL 缺失 | 安装 [Microsoft Visual C++ x64 运行库](https://aka.ms/vs/17/release/vc_redist.x64.exe)，重开终端再自检 |
+| 网页打不开或 8000 端口被占用 | 检查服务终端是否仍在运行。若已有本项目服务，直接打开本机地址。现场可用第 2 步最后一条命令替换图片路径完成预测 |
+
+### 其他推理用法
+
+已有激活环境时，`traffic` 与 `python -m traffic` 等价。省略 `--model` 使用 `models/manifest.json` 指定的默认模型。`--backend torch` 需要另装 PyTorch 和 torchvision。命令行对 `dataset/GTSRB/` 下 CSV 中列出的图片按标注裁剪，外部图片取整张图，也可以用 `--roi X1 Y1 X2 Y2` 指定范围（含右下角）。
 
 ## 实验环境与目录
 
