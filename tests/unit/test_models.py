@@ -1,7 +1,7 @@
 
+import paddle
 import pytest
-import torch
-from torch import nn
+from paddle import nn
 
 from traffic.models import build_model, get_spec, model_names, register_model
 from traffic.models.factory import MODELS, Param
@@ -14,8 +14,8 @@ def test_delivered_models_are_registered():
 
 
 def test_forward_shape():
-    out = build_model("simplecnn")(torch.zeros(2, 3, 32, 32))
-    assert out.shape == (2, 43)
+    out = build_model("simplecnn")(paddle.zeros([2, 3, 32, 32]))
+    assert tuple(out.shape) == (2, 43)
 
 
 def test_unknown_model_lists_available():
@@ -37,7 +37,7 @@ def test_new_network_needs_only_a_registration():
 
     try:
         assert get_spec("tiny").params[0].name == "width"
-        assert build_model("tiny", width=8)(torch.zeros(1, 3, 32, 32)).shape == (1, 43)
+        assert tuple(build_model("tiny", width=8)(paddle.zeros([1, 3, 32, 32])).shape) == (1, 43)
     finally:
         MODELS.unregister("tiny")
 

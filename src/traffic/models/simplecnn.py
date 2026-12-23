@@ -1,4 +1,4 @@
-import torch.nn as nn
+import paddle.nn as nn
 
 from traffic.gtsrb import IMAGE_CHANNELS, IMAGE_SIZE, NUM_CLASSES
 from traffic.models.activations import ACTIVATIONS
@@ -7,7 +7,7 @@ from traffic.models.factory import Param, register_model
 BASE_CHANNELS = [32, 64, 128, 256]
 
 
-class SimpleCNN(nn.Module):
+class SimpleCNN(nn.Layer):
     """blocks x [Conv3x3 -> BN -> act -> MaxPool2] -> flatten -> FC(256) -> act -> Dropout -> FC(43)."""
 
     def __init__(self, width_mult=1.0, blocks=3, activation="relu", num_classes=NUM_CLASSES, hidden=256, in_size=IMAGE_SIZE):
@@ -17,7 +17,7 @@ class SimpleCNN(nn.Module):
         channels = [max(1, int(round(c * width_mult))) for c in BASE_CHANNELS[:blocks]]
         layers, c_in = [], IMAGE_CHANNELS
         for c in channels:
-            layers += [nn.Conv2d(c_in, c, 3, padding=1), nn.BatchNorm2d(c), make_act(), nn.MaxPool2d(2)]
+            layers += [nn.Conv2D(c_in, c, 3, padding=1), nn.BatchNorm2D(c), make_act(), nn.MaxPool2D(2)]
             c_in = c
         self.features = nn.Sequential(*layers)
         side = in_size // 2 ** blocks

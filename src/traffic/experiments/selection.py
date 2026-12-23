@@ -14,7 +14,9 @@ TOLERANCE = 0.001
 
 def checkpoint(model, eid, stored):
     path = Path(stored)
-    relocated = CACHE_DIR / "ckpt" / model / f"{eid}.pt" if path.is_absolute() else CACHE_DIR / path
+    if path.suffix != ".pdparams":
+        raise ValueError(f"{model}/{eid}: requires a PaddlePaddle .pdparams checkpoint; found {path.suffix}")
+    relocated = CACHE_DIR / "ckpt" / model / f"{eid}{path.suffix}" if path.is_absolute() else CACHE_DIR / path
     if relocated.is_file():
         return relocated
     if path.is_absolute() and path.is_file():
@@ -22,7 +24,9 @@ def checkpoint(model, eid, stored):
     # A fresh checkout includes only the selected seed of each delivered model.
     meta = ROOT / "models" / f"{model}.json"
     if meta.exists() and json.loads(meta.read_text())["experiment_id"] == eid:
-        return meta.with_suffix(".pt")
+        delivered = meta.with_suffix(".pdparams")
+        if delivered.is_file():
+            return delivered
     raise FileNotFoundError(f"missing checkpoint: {relocated}")
 
 
@@ -102,7 +106,7 @@ def summarize(model, proto):
         "delivered_exp_id": eid,
         "delivered_seed": best["seed"],
         "delivered_val_accuracy": max(scores),
-        "delivered_ckpt": f"ckpt/{model}/{eid}.pt",
+        "delivered_ckpt": f"ckpt/{model}/{eid}{Path(best['ckpt']).suffix}",
         "train_seconds_mean": st.mean(r["total_train_seconds"] for r in records),
     }
 

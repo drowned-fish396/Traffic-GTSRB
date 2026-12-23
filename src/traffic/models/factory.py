@@ -6,6 +6,7 @@
 Adding a network is one new file in traffic/models/; nothing else needs to change.
 """
 from dataclasses import dataclass, field
+from math import prod
 
 from traffic.registry import Registry
 
@@ -66,4 +67,4 @@ def build_model(name, **cfg):
 
 
 def count_params(model):
-    return sum(p.numel() for p in model.parameters() if p.requires_grad)
+    return sum(prod(p.shape) for p in model.parameters() if not p.stop_gradient)

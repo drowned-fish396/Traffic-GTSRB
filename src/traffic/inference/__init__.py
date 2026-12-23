@@ -1,1 +1,1 @@
-"""Preprocessing and inference. Only the explicit torch backend loads training libraries."""
+"""Preprocessing and inference. Only the explicit paddle backend loads training libraries."""

@@ -1,1 +1,1 @@
-"""Training-side data code (needs torch, pandas)."""
+"""Training-side data code (needs paddle, pandas)."""

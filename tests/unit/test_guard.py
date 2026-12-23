@@ -13,7 +13,7 @@ PROTO = {"frozen": True}
 
 def write_exp(exp_dir, exp_id="E1", seed=0, **over):
     exp_dir.mkdir(parents=True, exist_ok=True)
-    rec = {"exp_id": exp_id, "seed": seed, "diverged": False, "ckpt": "x.pt", **over}
+    rec = {"exp_id": exp_id, "seed": seed, "diverged": False, "ckpt": "x.pdparams", **over}
     (exp_dir / f"{exp_id}.json").write_text(json.dumps(rec))
 
 

@@ -137,12 +137,12 @@ def write_protocol(path, mean, std, n_train, n_val, n_test):
         "loss": "cross_entropy, no class weights",
         "batch_size": 128,
         "lr_schedule": "cosine annealing to 0, no warmup",
-        "precision": "AMP, bf16 preferred (no GradScaler)",
+        "precision": "bf16 AMP on supported GPUs, otherwise fp32",
         "weight_decay": {"adam": 0.0, "adamw": 1e-2, "sgd": 5e-4, "sgd_momentum": 0.9},
         "epochs": 30,
         "model_selection": "save weights of the epoch with the highest val accuracy; ties go to the earliest",
         "seeds": {"tuning": 0, "extra": [1, 2]},
-        "reproducibility": "all seeds fixed, cudnn.benchmark=False, deterministic algorithms not enforced",
+        "reproducibility": "all seeds fixed, cuDNN exhaustive search disabled, deterministic algorithms not enforced",
     }
     path.write_text(yaml.safe_dump(protocol, sort_keys=False, allow_unicode=True, width=1000))
     print(f"wrote draft {path}")

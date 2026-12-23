@@ -16,8 +16,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import numpy as np
-import torch
-import torch.nn.functional as F
+import paddle
+import paddle.nn.functional as F
 
 from traffic.config import CKPT_DIR, EXPERIMENTS_DIR
 from traffic.data.augment import augment
@@ -34,9 +34,9 @@ CORE_OPTIONS = {"model", "exp_id", "optimizer", "lr", "seed", "device", "smoke"}
 def set_seed(seed):
     random.seed(seed)
     np.random.seed(seed)
-    torch.manual_seed(seed)
-    torch.cuda.manual_seed_all(seed)
-    torch.backends.cudnn.benchmark = False
+    paddle.seed(seed)
+    if paddle.is_compiled_with_cuda():
+        paddle.set_flags({"FLAGS_cudnn_exhaustive_search": False})
 
 
 def flag(name):
@@ -54,7 +54,7 @@ def build_parser(model_name, defaults):
     ap.add_argument("--optimizer", choices=OPTIMIZERS.names(), default=defaults.get("optimizer", "adam"))
     ap.add_argument("--lr", type=float, default=defaults.get("lr", 1e-3))
     ap.add_argument("--seed", type=int, default=defaults.get("seed", 0))
-    ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
+    ap.add_argument("--device", default="gpu" if paddle.device.cuda.device_count() else "cpu")
     for p in get_spec(model_name).params:
         if p.name in CORE_OPTIONS:
             raise ValueError(f"model {model_name}: hyperparameter {p.name!r} clashes with a core option")
@@ -119,7 +119,8 @@ def train(run, proto, device=None, smoke_dir=None):
     out_json = out_dir / f"{run.exp_id}.json"
     if not smoke_dir and run.recorded(proto) is not None:
         raise ValueError(f"{out_json} already exists, refusing to overwrite")
-    dev = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
+    dev = (device or ("gpu" if paddle.device.cuda.device_count() else "cpu")).replace("cuda", "gpu", 1)
+    paddle.set_device(dev)
     set_seed(run.seed)
     data = {}
     for split in ("train", "val"):
@@ -128,47 +129,47 @@ def train(run, proto, device=None, smoke_dir=None):
         data["x_train"], data["y_train"] = data["x_train"][:subset], data["y_train"][:subset]
         data["x_val"], data["y_val"] = data["x_val"][:subset], data["y_val"][:subset]
     norm = normalizer(proto, dev)
-    amp_dtype = torch.bfloat16
+    amp_dtype = "bfloat16" if dev.startswith("gpu") and paddle.amp.is_bfloat16_supported() else None
 
-    model = build_model(run.model, **cfg).to(dev)
+    model = build_model(run.model, **cfg)
     n_params = count_params(model)
-    opt, _ = make_optimizer(run.optimizer, model.parameters(), run.lr, proto)
     bs = proto["batch_size"]
     n = len(data["x_train"])
     steps_per_epoch = math.ceil(n / bs)
-    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs * steps_per_epoch, eta_min=0.0)
-    gen = torch.Generator(device=dev)
-    gen.manual_seed(run.seed)
+    sched = paddle.optimizer.lr.CosineAnnealingDecay(
+        learning_rate=run.lr, T_max=epochs * steps_per_epoch, eta_min=0.0
+    )
+    opt, _ = make_optimizer(run.optimizer, model.parameters(), sched, proto)
 
     history, best_acc, best_epoch, diverged = [], -1.0, -1, False
-    ckpt_path = ckpt_dir / f"{run.exp_id}.pt"
+    ckpt_path = ckpt_dir / f"{run.exp_id}.pdparams"
     if ckpt_path.exists():
         raise ValueError(f"refusing to overwrite checkpoint {ckpt_path}")
     t_start = time.time()
     for epoch in range(1, epochs + 1):
         t0 = time.time()
         model.train()
-        perm = torch.randperm(n, device=dev, generator=gen)
-        loss_sum, correct = torch.zeros((), device=dev), torch.zeros((), device=dev)
+        perm = paddle.randperm(n)
+        loss_sum, correct = paddle.zeros([], dtype="float32"), paddle.zeros([], dtype="int64")
         for i in range(0, n, bs):
             idx = perm[i : i + bs]
-            xb = norm(augment(data["x_train"][idx].float() / 255.0, proto["augmentation"]))
+            xb = norm(augment(data["x_train"][idx].astype("float32") / 255.0, proto["augmentation"]))
             yb = data["y_train"][idx]
-            with torch.autocast(dev.type, dtype=amp_dtype, enabled=dev.type == "cuda"):
+            with paddle.amp.auto_cast(enable=amp_dtype is not None, dtype=amp_dtype or "bfloat16"):
                 logits = model(xb)
-            loss = F.cross_entropy(logits.float(), yb)
-            opt.zero_grad(set_to_none=True)
+            loss = F.cross_entropy(logits.astype("float32"), yb)
+            opt.clear_grad()
             loss.backward()
             opt.step()
             sched.step()
             loss_sum += loss.detach() * len(idx)
-            correct += (logits.argmax(1) == yb).sum()
-        lr_end = opt.param_groups[0]["lr"]
+            correct += (logits.astype("float32").argmax(axis=1) == yb).astype("int64").sum()
+        lr_end = opt.get_lr()
         train_loss, train_acc = loss_sum.item() / n, correct.item() / n
         val_loss, val_pred = evaluate_split(model, data["x_val"], data["y_val"], norm, amp_dtype)
-        val_acc = (val_pred == data["y_val"]).float().mean().item()
-        if dev.type == "cuda":
-            torch.cuda.synchronize()
+        val_acc = (val_pred == data["y_val"]).astype("float32").mean().item()
+        if dev.startswith("gpu"):
+            paddle.device.cuda.synchronize()
         sec = time.time() - t0
         history.append(
             {
@@ -192,12 +193,14 @@ def train(run, proto, device=None, smoke_dir=None):
             break
         if val_acc > best_acc:  # strict '>' keeps the earliest epoch on ties
             best_acc, best_epoch = val_acc, epoch
-            torch.save(model.state_dict(), ckpt_path)
+            paddle.save(model.state_dict(), str(ckpt_path))
     total_sec = time.time() - t_start
 
     result = {
         "exp_id": run.exp_id,
         "model": run.model,
+        "framework": "paddlepaddle",
+        "precision": amp_dtype or "float32",
         "seed": run.seed,
         "config": {**run.settings(proto), "epochs": epochs},
         "params": n_params,
@@ -210,7 +213,7 @@ def train(run, proto, device=None, smoke_dir=None):
         "ckpt": str(Path("ckpt") / run.model / ckpt_path.name) if best_epoch > 0 else None,
     }
     if best_epoch > 0:
-        model.load_state_dict(torch.load(ckpt_path, map_location=dev))
+        model.set_state_dict(paddle.load(str(ckpt_path)))
         _, pred = evaluate_split(model, data["x_val"], data["y_val"], norm, amp_dtype)
         result["val_metrics"] = compute_metrics(data["y_val"].cpu().numpy(), pred.cpu().numpy())
     if smoke_dir:

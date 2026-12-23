@@ -2,8 +2,8 @@
 from pathlib import Path
 
 import numpy as np
+import paddle
 import pandas as pd
-import torch
 
 from traffic.config import CACHE_DIR, SPLIT_CSV
 
@@ -11,11 +11,11 @@ SPLITS = ("train", "val")  # the test set is only reachable through traffic.eval
 
 
 def _to_tensor(a, device):
-    return torch.from_numpy(np.ascontiguousarray(a)).to(device)
+    return paddle.to_tensor(np.ascontiguousarray(a), place=device)
 
 
 def _images(a, device):
-    return _to_tensor(a, device).permute(0, 3, 1, 2).contiguous()
+    return _to_tensor(a, device).transpose([0, 3, 1, 2])
 
 
 def load_split(split, device, cache_dir=None):
@@ -52,6 +52,6 @@ def load_test_samples_for_display(indices, cache_dir=None):
 
 
 def normalizer(proto, device):
-    mean = torch.tensor(proto["normalize"]["mean"], device=device).view(1, 3, 1, 1)
-    std = torch.tensor(proto["normalize"]["std"], device=device).view(1, 3, 1, 1)
+    mean = paddle.to_tensor(proto["normalize"]["mean"], dtype="float32", place=device).reshape([1, 3, 1, 1])
+    std = paddle.to_tensor(proto["normalize"]["std"], dtype="float32", place=device).reshape([1, 3, 1, 1])
     return lambda x01: (x01 - mean) / std

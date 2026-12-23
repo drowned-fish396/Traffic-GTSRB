@@ -1,7 +1,7 @@
 import json
 
+import paddle
 import pytest
-import torch
 
 from traffic import ROOT
 from traffic.models import build_model, count_params
@@ -18,6 +18,10 @@ def test_param_count_matches_delivered_metadata(name):
 @pytest.mark.parametrize("name", DELIVERED)
 def test_state_dict_keys_match_delivered_weights(name):
     meta = json.loads((ROOT / "models" / f"{name}.json").read_text())
-    path = ROOT / "models" / f"{name}.pt"
+    path = ROOT / "models" / f"{name}.pdparams"
+    if not path.exists():
+        pytest.skip("PaddlePaddle checkpoint has not been published")
     model = build_model(name, **meta["constructor_args"])
-    model.load_state_dict(torch.load(path, map_location="cpu"))
+    state = paddle.load(str(path))
+    assert state.keys() == model.state_dict().keys()
+    model.set_state_dict(state)

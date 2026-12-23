@@ -24,10 +24,12 @@ def report(model, validation_only=False):
     write_results(out, summary, details, validation_only)
     figures = plot(model, summary, groups[selected.config_id])
     spec = get_spec(model)
+    frameworks = sorted({record.get("framework", "pytorch") for items in groups.values() for record, _ in items})
     lines = [
         f"# {spec.display_name}",
         "",
         f"验证集选优：**{selected.config_id}**。共 {len(groups)} 个配置、{len(details)} 次训练，累计 {sum(r['train_seconds'] for r in summary):.1f} 秒。",
+        f"训练记录使用的框架：{', '.join(frameworks)}。当前结构表通过 PaddlePaddle 版本源码生成。",
         "",
         "## 最佳配置的网络结构",
         "",

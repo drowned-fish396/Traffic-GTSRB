@@ -8,7 +8,7 @@ from traffic.models import build_model, count_params
 
 def describe(run):
     model = build_model(run.model, **run.model_params)
-    layers = [m for m in model.modules() if not list(m.children())]
+    layers = [m for m in model.sublayers() if not list(m.children())]
     counts = Counter(type(m).__name__ for m in layers)
     lines = [
         f"输入：{IMAGE_CHANNELS}×{IMAGE_SIZE}×{IMAGE_SIZE}。输出：{NUM_CLASSES} 类。可训练参数：{count_params(model):,}。",
@@ -18,7 +18,7 @@ def describe(run):
         "| 模块路径 | 类型与参数 |",
         "|---|---|",
     ]
-    for name, m in model.named_modules():
+    for name, m in model.named_sublayers():
         if not list(m.children()):
             lines.append(f"| `{name}` | `{m}` |")
     return "\n".join(lines)

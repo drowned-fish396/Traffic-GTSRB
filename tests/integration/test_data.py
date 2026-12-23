@@ -1,5 +1,5 @@
+import paddle
 import pytest
-import torch
 
 from traffic.config import CACHE_DIR
 from traffic.data.dataset import load_split, load_test_unguarded
@@ -15,7 +15,7 @@ def test_split_sizes():
 
 def test_tensor_layout():
     x, y = load_split("val", "cpu")
-    assert x.dtype == torch.uint8 and x.shape[1:] == (3, 32, 32)
+    assert x.dtype == paddle.uint8 and tuple(x.shape[1:]) == (3, 32, 32)
     assert len(x) == len(y)
 
 

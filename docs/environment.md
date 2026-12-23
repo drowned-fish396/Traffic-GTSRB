@@ -1,5 +1,7 @@
 # 运行环境
 
+本文记录原始 PyTorch 实验和已有 ONNX 模型的实际运行环境。当前 PaddlePaddle 迁移源码的安装说明见[根目录 README](../README.md#实验环境与目录)。
+
 | 项 | 值 |
 |---|---|
 | 系统 | WSL2 (Linux 6.18, x86_64) |

@@ -2,6 +2,8 @@
 
 在 GTSRB（德国交通标志，43 类）上从头训练并对比三个卷积网络，并提供命令行和网页两种预测方式。
 
+当前源码已迁移到 PaddlePaddle，保留原有的模型结构、训练流程和实验配置。仓库现有的实验指标、训练时长、`.pt` 权重及 ONNX 模型来自此前的 PyTorch 实验。PaddlePaddle 版本尚未重新训练，也没有生成新的 `.pdparams` 权重。现场演示仍使用已有 ONNX 模型。
+
 [答辩电脑安装指南](#答辩电脑安装指南) · [六人答辩手册](docs/defense/README.md) · [离线报告（本地浏览器打开）](docs/defense/index.html) · [实验 Excel](docs/defense/GTSRB.xlsx) · [分段讲稿](docs/defense/script.md)
 
 ## 做了什么
@@ -25,7 +27,7 @@
 
 ## 答辩电脑安装指南
 
-**只做现场预测，准备 64 位 Python 3.11 和浏览器即可。** 推理使用 ONNX Runtime 和 CPU，无需 GPU、CUDA、PyTorch、训练集或重新训练。查看现成的 Excel 用 Excel 或 WPS 即可。
+**只做现场预测，准备 64 位 Python 3.11 和浏览器即可。** 推理使用 ONNX Runtime 和 CPU，无需 GPU、CUDA、PaddlePaddle、训练集或重新训练。查看现成的 Excel 用 Excel 或 WPS 即可。
 
 ### 1. 提前把项目放到答辩电脑
 
@@ -96,15 +98,16 @@ python3.11 -m venv .venv
 
 ### 其他推理用法
 
-已有激活环境时，`traffic` 与 `python -m traffic` 等价。省略 `--model` 使用 `models/manifest.json` 指定的默认模型。`--backend torch` 需要另装 PyTorch 和 torchvision。命令行对 `dataset/GTSRB/` 下 CSV 中列出的图片按标注裁剪，外部图片取整张图，也可以用 `--roi X1 Y1 X2 Y2` 指定范围（含右下角）。
+已有激活环境时，`traffic` 与 `python -m traffic` 等价。省略 `--model` 使用 `models/manifest.json` 指定的默认模型。`--backend paddle` 需要安装 PaddlePaddle，并提供对应的 `models/<模型>.pdparams` 权重。命令行对 `dataset/GTSRB/` 下 CSV 中列出的图片按标注裁剪，外部图片取整张图，也可以用 `--roi X1 Y1 X2 Y2` 指定范围（含右下角）。
 
 ## 实验环境与目录
 
-按 [环境记录](docs/environment.md) 安装适合本机的 PyTorch 和 torchvision，再安装完整依赖：
+历史实验环境见 [环境记录](docs/environment.md)。PaddlePaddle 源码的 CPU 依赖可按以下方式安装。GPU 版本按飞桨官方安装指南选择与设备和 CUDA 匹配的 `paddlepaddle-gpu`。
 
 ```bash
-uv pip install -e ".[train,report,export,test]"
-pytest                 # CPU、模拟数据和仓库自带权重，不要求原始数据集
+python -m pip install paddlepaddle
+python -m pip install -e ".[train,report,export,test]"
+pytest                 # CPU、模拟数据，已有 .pdparams 时检查权重
 ruff check .
 ```
 
@@ -114,7 +117,7 @@ ruff check .
 | `configs/models/` | 每个模型的实验矩阵，配置项覆盖 defaults |
 | `experiments/<模型>/` | 训练结果、单模型选优、正式测试结果 |
 | `experiments/selection.json` | 跨模型选优，交付权重由验证结果决定 |
-| `models/` | Git 跟踪的最终 `.pt`、`.onnx`、元数据、清单与 `onnx_check.json` |
+| `models/` | 已交付的历史 `.pt`、`.onnx`、元数据、清单与 `onnx_check.json`。新 PaddlePaddle 模型使用 `.pdparams` |
 | `docs/` | 数据集、模型和对比报告；历史分析与自动生成文件分开 |
 | `src/traffic/` | `models` 定义网络，`experiments` 调度选优，`data`、`training`、`evaluation` 处理数据与训练评估，`reporting` 出报告，`inference`、`deployment`、`demo` 负责预测、交付和展示 |
 
@@ -128,20 +131,22 @@ traffic train --model resnet18 --smoke # 临时训练 1 轮，最多 256 张样�
 traffic run --model resnet18 --dry-run # 检查配置与已有结果，不训练、不写报告
 ```
 
+PaddlePaddle 的新实验使用新的 `--exp-id`；批量复跑可在 `configs/models/` 中修改实验 ID。原有编号对应的训练记录仍会被识别为已完成的历史实验。新训练记录注明 `framework: paddlepaddle`。
+
 ## 增加一个网络
 
 例如，新增 `src/traffic/models/tinycnn.py`，输入为 RGB 32×32，返回 43 个 logits。`Param` 的名称和类型要与工厂参数一致。
 
 ```python
-from torch import nn
+from paddle import nn
 from traffic.gtsrb import IMAGE_CHANNELS, NUM_CLASSES
 from traffic.models import Param, register_model
 
 @register_model("tinycnn", "TinyCNN", params=[Param("width", int, 32)])
 def tinycnn(width=32):
     return nn.Sequential(
-        nn.Conv2d(IMAGE_CHANNELS, width, 3), nn.ReLU(),
-        nn.AdaptiveAvgPool2d(1), nn.Flatten(), nn.Linear(width, NUM_CLASSES),
+        nn.Conv2D(IMAGE_CHANNELS, width, 3), nn.ReLU(),
+        nn.AdaptiveAvgPool2D(1), nn.Flatten(), nn.Linear(width, NUM_CLASSES),
     )
 ```
 
@@ -178,12 +183,12 @@ traffic compare                                   # 跨模型选优并生成对�
 ## 交付与演示
 
 ```bash
-traffic package  # 在 CPU 验证选定的检查点后更新 models/，旧 ONNX 验证失效
-traffic export   # 需要网络支持 ONNX；用完整验证集检查后才能重新启用 ONNX 推理
+traffic package  # 验证选定的 .pdparams 检查点后更新 models/，旧 ONNX 验证失效
+traffic export   # 使用 PaddlePaddle 与 paddle2onnx 导出并在完整验证集核对
 traffic demo     # 需缓存，生成测试样例与外部图片并排预测图，不写测试指标
 ```
 
-打包、导出不会自动提交。请确认 `models/onnx_check.json` 通过后再提交交付文件。已有模型可直接使用，不必重新打包。新机器没有训练检查点时，只有与选定实验 ID 一致的已交付权重可作为回退。
+打包、导出需要新训练的 PaddlePaddle 检查点。请确认 `models/onnx_check.json` 通过后再提交交付文件。已有 ONNX 模型可直接使用，不必重新打包。新机器没有训练检查点时，只有与选定实验 ID 一致的已交付 PaddlePaddle 权重可作为回退。
 
 ## 局限
 
