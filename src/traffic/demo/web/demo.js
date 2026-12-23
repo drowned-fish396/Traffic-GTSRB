@@ -68,16 +68,22 @@ document.addEventListener("paste", (event) => {
   if (!file) return;
 
   event.preventDefault();
+  selectImage(file);
+});
+
+function selectImage(file) {
   const selection = new DataTransfer();
   selection.items.add(file);
   imageInput.files = selection.files;
   previewImage();
-});
+}
 
 function renderResults(data) {
   const rows = data.map(({ name, predictions }) => {
     const [first, ...candidates] = predictions;
     const row = rowTemplate.content.cloneNode(true);
+    row.querySelector(".symbol").src = `/meta/${first.classId}.png`;
+    row.querySelector("tr").style.setProperty("--model", colors[name]);
     const summary = row.querySelector("summary");
     summary.setAttribute("aria-label", `${name} 的第 2、3 名候选类别`);
     row.querySelector(".model-name").textContent = name;
@@ -142,28 +148,17 @@ async function loadModels() {
   }
 }
 
-async function loadClassCatalog() {
-  const grid = document.querySelector("#class-grid");
-  const message = document.querySelector("#class-catalog-status");
-  const template = document.querySelector("#class-card");
-  try {
-    const response = await fetch("/api/classes");
-    if (!response.ok) throw new Error();
-    const classes = await response.json();
-    const cards = classes.map(({ id, zh, en, image }) => {
-      const card = template.content.cloneNode(true);
-      card.querySelector("img").src = image;
-      card.querySelector(".class-id").textContent = `类别 ${id}`;
-      card.querySelector("strong").textContent = zh;
-      card.querySelector(".class-en").textContent = en;
-      return card;
-    });
-    grid.replaceChildren(...cards);
-    grid.hidden = false;
-    message.hidden = true;
-  } catch {
-    message.textContent = "无法读取类别图鉴，请检查本地服务。";
-  }
+for (let i = 0; i < 4; i++) {
+  const sample = document.createElement("button");
+  sample.type = "button";
+  const src = `/images/example${i}.png`;
+  sample.innerHTML = `<img src="${src}" alt="选择测试示例 ${i + 1}">`;
+  sample.onclick = async () => {
+    if (imageInput.disabled) return;
+    const blob = await (await fetch(src)).blob();
+    if (!imageInput.disabled) selectImage(new File([blob], `示例${i + 1}.png`, {type: "image/png"}));
+  };
+  document.querySelector("#examples").append(sample);
 }
 
 loadModels();

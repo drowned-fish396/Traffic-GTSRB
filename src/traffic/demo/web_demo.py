@@ -14,22 +14,33 @@ from PIL import Image, ImageOps
 from traffic import ROOT
 from traffic.gtsrb import CLASSES
 from traffic.inference.preprocess import crop_resize
-from traffic.inference.runtime import DATASET_DIR as DATASET
 from traffic.inference.runtime import make_onnx_runner, model_names, predict
 
 WEB = Path(__file__).with_name("web")
 ASSETS = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/demo.css": ("demo.css", "text/css; charset=utf-8"),
-    "/demo.js": ("demo.js", "text/javascript; charset=utf-8"),
+    **{
+        f"/{name}.js": (f"{name}.js", "text/javascript; charset=utf-8")
+        for name in ("demo", "site", "report", "charts")
+    },
+    **{
+        f"/{page}": ("report.html", "text/html; charset=utf-8")
+        for page in ("dataset", "experiments", "training", "comparison")
+    },
+    "/report.json": ("report.json", "application/json"),
+    **{
+        f"/images/{image.name}": (image.relative_to(WEB), "image/png")
+        for image in (WEB / "images").glob("*.png")
+    },
 }
 CLASS_CATALOG = [
     {"id": class_id, "zh": zh, "en": en, "image": f"/meta/{class_id}.png"}
     for class_id, (zh, en) in enumerate(CLASSES)
 ]
-META_IMAGES = {item["image"]: DATASET / "Meta" / f"{item['id']}.png" for item in CLASS_CATALOG}
+META_IMAGES = {item["image"]: WEB / "images" / f"{item['id']}.png" for item in CLASS_CATALOG}
 # Names shown on the page. Models not listed here use their name from the delivered metadata.
-DISPLAY_NAMES = {"simplecnn": "SimpleCNN", "resnet18": "ResNet-18", "vgg11bn": "VGG11-BN"}
+DISPLAY_NAMES = {"simplecnn": "SimpleCNN", "resnet18": "ResNet18", "vgg11bn": "VGG11-BN"}
 OPTIMIZER_NAMES = {"adam": "Adam", "adamw": "AdamW", "sgd": "SGD"}
 IMAGE_FORMATS = ("JPEG", "PNG", "WEBP")
 MAX_UPLOAD_SIZE = 10 * 1024 * 1024
