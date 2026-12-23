@@ -17,11 +17,13 @@ def main(argv=None):
     if not set(ids) <= runs.keys() or len(set(ids)) != len(ids):
         ap.error("unknown or duplicate experiment ID")
     proto = frozen_protocol()
-    completed = {eid for eid, run in runs.items() if run.recorded(proto) is not None}
+    recorded = {eid: run.recorded(proto) for eid, run in runs.items()}
+    completed = {eid for eid, result in recorded.items() if result is not None}
     for eid in ids:
         run = runs[eid]
         if eid in completed:
-            print(f"skip {eid}: result exists, identical configuration")
+            framework = recorded[eid].get("framework", "pytorch")
+            print(f"skip {eid}: result exists, identical configuration ({framework})")
         else:
             print("run:", run)
             if not args.dry_run:

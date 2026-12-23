@@ -1,12 +1,12 @@
 """Predict GTSRB classes for images with the delivered models.
 
-    traffic predict IMG [IMG ...] [--model <name>|all] [--backend torch|onnx]
+    traffic predict IMG [IMG ...] [--model <name>|all] [--backend paddle|onnx]
                           [--roi X1 Y1 X2 Y2] [--topk 3]
 
 Without --model the default from models/manifest.json is used. Images that are part of dataset/GTSRB (listed in
 Train.csv or Test.csv) are cropped to their annotated ROI exactly like in training. Other images use the whole
 image unless --roi is given; crop external photos around the sign first.
-The onnx backend imports neither torch nor pandas (numpy, pillow and onnxruntime only).
+The onnx backend imports only numpy, pillow and onnxruntime.
 """
 
 import argparse
@@ -30,18 +30,22 @@ def load_image(path, roi_arg=None):
 def make_runner(name, backend):
     if backend == "onnx":
         return make_onnx_runner(name)
-    import torch
+    weights = MODELS / f"{name}.pdparams"
+    if not weights.is_file():
+        raise FileNotFoundError(f"missing PaddlePaddle weights: {weights}")
+    import paddle
 
     from traffic.models import build_model
 
     meta = load_meta(name)
+    paddle.set_device("cpu")
     model = build_model(name, **meta["constructor_args"])
-    model.load_state_dict(torch.load(MODELS / f"{name}.pt", map_location="cpu"))
+    model.set_state_dict(paddle.load(str(weights)))
     model.eval()
 
     def run(x):
-        with torch.no_grad():
-            return model(torch.from_numpy(x)).numpy()
+        with paddle.no_grad():
+            return model(paddle.to_tensor(x, dtype="float32")).numpy()
 
     return meta, run
 
@@ -50,7 +54,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="traffic predict")
     ap.add_argument("images", nargs="+")
     ap.add_argument("--model", default=None, choices=list(model_names()) + ["all"])
-    ap.add_argument("--backend", default="onnx", choices=["torch", "onnx"])
+    ap.add_argument("--backend", default="onnx", choices=["paddle", "onnx"])
     ap.add_argument("--roi", nargs=4, type=int, metavar=("X1", "Y1", "X2", "Y2"))
     ap.add_argument("--topk", type=int, default=3)
     args = ap.parse_args(argv)

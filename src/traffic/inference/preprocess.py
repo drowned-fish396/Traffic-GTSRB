@@ -1,6 +1,6 @@
 """Crop and resize shared by prepare_data.py (training cache) and predict.py (deployment).
 
-Only numpy and pillow are imported here, so the ONNX deployment environment does not need torch or pandas.
+Only numpy and pillow are imported here; the same preprocessed input is shared by PaddlePaddle and ONNX.
 Normalization (mean/std from protocol.yaml) is applied by the caller.
 """
 import numpy as np

@@ -1,5 +1,5 @@
-import torch.nn as nn
-import torchvision
+import paddle.nn as nn
+from paddle.vision import models
 
 from traffic.gtsrb import IMAGE_CHANNELS, NUM_CLASSES
 from traffic.models.factory import Param, register_model
@@ -8,9 +8,9 @@ from traffic.models.factory import Param, register_model
 def resnet18(stem="cifar", num_classes=NUM_CLASSES):
     """ResNet18 trained from scratch. stem='cifar': 3x3 stride-1 first conv, no max pool; 'orig': the standard 7x7 stem."""
     assert stem in ("cifar", "orig"), stem
-    m = torchvision.models.resnet18(weights=None, num_classes=num_classes)
+    m = models.resnet18(pretrained=False, num_classes=num_classes)
     if stem == "cifar":
-        m.conv1 = nn.Conv2d(IMAGE_CHANNELS, 64, 3, 1, 1, bias=False)
+        m.conv1 = nn.Conv2D(IMAGE_CHANNELS, 64, 3, 1, 1, bias_attr=False)
         m.maxpool = nn.Identity()
     return m
 

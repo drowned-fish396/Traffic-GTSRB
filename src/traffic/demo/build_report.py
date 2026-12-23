@@ -56,7 +56,7 @@ def model_report(name, selection):
 
 
 def dataset_assets(protocol):
-    import torch
+    import paddle
 
     from traffic.data.augment import augment
 
@@ -81,10 +81,10 @@ def dataset_assets(protocol):
         image.crop((x, y, right + 1, bottom + 1)).save(IMAGES / "crop.png")
         pixels = crop_resize(image, roi)
     Image.fromarray(pixels).save(IMAGES / "resize.png")
-    torch.manual_seed(42)
-    tensor = torch.tensor(pixels).permute(2, 0, 1)[None] / 255
-    augmented = augment(tensor, protocol["augmentation"])[0].permute(1, 2, 0)
-    Image.fromarray((augmented * 255).round().byte().numpy()).save(IMAGES / "augment.png")
+    paddle.seed(42)
+    tensor = paddle.to_tensor(pixels, dtype="float32").transpose([2, 0, 1])[None] / 255
+    augmented = augment(tensor, protocol["augmentation"])[0].transpose([1, 2, 0])
+    Image.fromarray((augmented * 255).round().astype("uint8").numpy()).save(IMAGES / "augment.png")
     return [[counts[i, s] for s in ("train", "val", "test")] for i in range(len(CLASSES))]
 
 

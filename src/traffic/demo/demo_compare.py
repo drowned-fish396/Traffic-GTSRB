@@ -72,7 +72,7 @@ def draw(items, title, out, cols):
 
 
 def main():
-    runners = {n: P.make_runner(n, "torch") for n in NAMES}
+    runners = {n: P.make_runner(n, "onnx") for n in NAMES}
     n_test = load_protocol()["split"]["n_test"]
     idx = random.Random(42).sample(range(n_test), 20)
     images, truths, paths = load_test_samples_for_display(idx)

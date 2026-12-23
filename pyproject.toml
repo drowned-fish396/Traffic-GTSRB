@@ -14,10 +14,10 @@ dependencies = ["numpy==2.2.6", "pillow==12.3.0", "onnxruntime==1.23.2"]
 traffic = "traffic.cli:main"
 
 [project.optional-dependencies]
-# Install torch and torchvision separately for the target device.
+# Install paddlepaddle or paddlepaddle-gpu separately for the target device.
 train = ["pandas==2.3.3", "scikit-learn==1.7.2", "tqdm==4.70.1", "pyyaml==6.0.4", "matplotlib==3.10.9"]
 report = ["pandas==2.3.3", "matplotlib==3.10.9", "pyyaml==6.0.4"]
-export = ["onnx==1.23.2", "pandas==2.3.3", "pyyaml==6.0.4"]
+export = ["onnx==1.23.2", "paddle2onnx", "pandas==2.3.3", "pyyaml==6.0.4"]
 test = ["pytest", "ruff"]
 
 [tool.setuptools.packages.find]

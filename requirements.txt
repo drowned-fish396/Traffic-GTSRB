@@ -1,2 +1,2 @@
-# Install torch and torchvision separately (see docs/environment.md).
+# Install paddlepaddle or paddlepaddle-gpu separately (see README.md).
 -e .[train,report,export]

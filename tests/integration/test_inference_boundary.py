@@ -1,9 +1,9 @@
-"""traffic.inference must not pull in torch, pandas or sklearn (ONNX deployment environment)."""
+"""traffic.inference keeps the ONNX deployment environment independent of training libraries."""
 
 import subprocess
 import sys
 
-FORBIDDEN = ("torch", "pandas", "sklearn", "matplotlib", "yaml")
+FORBIDDEN = ("torch", "paddle", "pandas", "sklearn", "matplotlib", "yaml")
 MODULES = (
     "traffic.cli",
     "traffic.demo.web_demo",

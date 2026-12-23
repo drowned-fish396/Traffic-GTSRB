@@ -1,4 +1,4 @@
-"""Load only the selected command's dependencies (ONNX deployment needs no torch)."""
+"""Load only the selected command's dependencies (ONNX deployment needs no PaddlePaddle)."""
 
 import argparse
 from importlib import import_module

@@ -15,12 +15,12 @@ from traffic import ROOT
 def test_two_file_extension(tmp_path):
     src = tmp_path / "src"
     shutil.copytree(ROOT / "src" / "traffic", src / "traffic", ignore=shutil.ignore_patterns("__pycache__"))
-    (src / "traffic/models/tiny.py").write_text("""from torch import nn
+    (src / "traffic/models/tiny.py").write_text("""from paddle import nn
 from traffic.models import Param, register_model
 
 @register_model('tiny','Tiny',params=[Param('width',int,4)])
 def tiny(width=4):
-    return nn.Sequential(nn.Conv2d(3,width,3),nn.ReLU(),nn.AdaptiveAvgPool2d(1),nn.Flatten(),nn.Linear(width,43))
+    return nn.Sequential(nn.Conv2D(3,width,3),nn.ReLU(),nn.AdaptiveAvgPool2D(1),nn.Flatten(),nn.Linear(width,43))
 """)
     configs = tmp_path / "configs"
     (configs / "models").mkdir(parents=True)
@@ -77,7 +77,7 @@ main(['export'])
     assert len(selected["ranking"]) == 2
     log = [json.loads(line) for line in (exp / "test_log.jsonl").read_text().splitlines()]
     assert len(log) == 2 and {row["exp_id"] for row in log} == set(selected["exp_ids"])
-    assert "Conv2d" in (tmp_path / "docs/model/tiny/README.md").read_text()
+    assert "Conv2D" in (tmp_path / "docs/model/tiny/README.md").read_text()
     assert (tmp_path / "docs/figures/tiny_test_recall.png").exists()
     assert (tmp_path / "models/tiny.onnx").exists()
     assert json.loads((tmp_path / "models/onnx_check.json").read_text())["all_passed"]

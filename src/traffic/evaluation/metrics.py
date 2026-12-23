@@ -1,6 +1,6 @@
 """Metrics and validation/test inference shared by training and evaluation."""
-import torch
-import torch.nn.functional as F
+import paddle
+import paddle.nn.functional as F
 from sklearn.metrics import accuracy_score, precision_recall_fscore_support
 
 
@@ -12,15 +12,15 @@ def compute_metrics(y_true, y_pred):
     return out
 
 
-@torch.no_grad()
+@paddle.no_grad()
 def evaluate_split(model, x_u8, y, norm, amp_dtype, bs=1024):
     model.eval()
     loss_sum, preds = 0.0, []
     for i in range(0, len(x_u8), bs):
-        xb = norm(x_u8[i:i + bs].float() / 255.0)
-        with torch.autocast("cuda", dtype=amp_dtype, enabled=xb.is_cuda):
+        xb = norm(x_u8[i:i + bs].astype("float32") / 255.0)
+        with paddle.amp.auto_cast(enable=amp_dtype is not None, dtype=amp_dtype or "bfloat16"):
             logits = model(xb)
-        loss_sum += F.cross_entropy(logits.float(), y[i:i + bs], reduction="sum").item()
-        preds.append(logits.argmax(1))
-    pred = torch.cat(preds)
+        loss_sum += F.cross_entropy(logits.astype("float32"), y[i:i + bs], reduction="sum").item()
+        preds.append(logits.astype("float32").argmax(axis=1))
+    pred = paddle.concat(preds)
     return loss_sum / len(x_u8), pred

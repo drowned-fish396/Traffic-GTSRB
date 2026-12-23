@@ -2,7 +2,7 @@
 
 import argparse
 
-import torch
+import paddle
 from sklearn.metrics import confusion_matrix, precision_recall_fscore_support
 
 from traffic.data.dataset import normalizer
@@ -17,7 +17,7 @@ from traffic.models import build_model, get_spec, model_names
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="traffic evaluate", description=__doc__)
     ap.add_argument("--model", required=True, choices=model_names())
-    ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
+    ap.add_argument("--device", default="gpu" if paddle.device.cuda.device_count() else "cpu")
     args = ap.parse_args(argv)
     proto = frozen_protocol()
     for run in selected_runs(args.model, proto):
@@ -25,17 +25,19 @@ def main(argv=None):
         if guard.already_evaluated(run.seed):
             print("already evaluated:", run.exp_id)
             continue
-        evaluate(run, guard, torch.device(args.device))
+        evaluate(run, guard, args.device.replace("cuda", "gpu", 1))
 
 
 def evaluate(run, guard, dev):
     train_json = guard.check()
+    paddle.set_device(dev)
     cfg = {p.name: train_json["config"][p.name] for p in get_spec(run.model).params}
-    model = build_model(run.model, **cfg).to(dev)
-    model.load_state_dict(torch.load(checkpoint(run.model, run.exp_id, train_json["ckpt"]), map_location=dev))
+    model = build_model(run.model, **cfg)
+    model.set_state_dict(paddle.load(str(checkpoint(run.model, run.exp_id, train_json["ckpt"]))))
     x_test, y_test = guard.load(dev)
     norm = normalizer(guard.proto, dev)
-    _, pred = evaluate_split(model, x_test, y_test, norm, torch.bfloat16)
+    amp_dtype = "bfloat16" if dev.startswith("gpu") and paddle.amp.is_bfloat16_supported() else None
+    _, pred = evaluate_split(model, x_test, y_test, norm, amp_dtype)
     y_true, y_pred = y_test.cpu().numpy(), pred.cpu().numpy()
 
     labels = list(range(NUM_CLASSES))
@@ -43,6 +45,7 @@ def evaluate(run, guard, dev):
     result = {
         "exp_id": run.exp_id,
         "model": run.model,
+        "framework": "paddlepaddle",
         "seed": train_json["seed"],
         "config": train_json["config"],
         "metrics": compute_metrics(y_true, y_pred),
